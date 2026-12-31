@@ -6,6 +6,7 @@ Authoritative, repository-scoped reference for FreeRedirect's Dual-Track archite
 - Thunderbird WebExtension API Docs: https://webextension-api.thunderbird.net/
 - Thunderbird Developer Docs (Experiments & Modules): https://developer.thunderbird.net/
 - Thunderbird Release Notes / Compatibility: https://www.thunderbird.net/en-US/thunderbird/releases/
+- Verified latest builds as of **Dec 31, 2026**: **`153.9.0esr`** (ESR track) and **`162.0`** (Release track).
 
 ---
 

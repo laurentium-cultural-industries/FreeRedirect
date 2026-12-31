@@ -19,8 +19,8 @@ Concise reference for Microsoft 365 / Exchange mail interoperability implemented
 - **Note on large messages:** Graph inline MIME payloads are bounded (~4 MB raw/encoded limits); keep larger attachments on SMTP/JMAP or split workflows accordingly.
 
 ## 2. Microsoft 365 High Volume Email (HVE) & Exchange Online
-- **HVE endpoint:** `smtp.hve.mx.microsoft:587` (`STARTTLS`, authenticated internal/bulk endpoint, updated Dec 2026).
-- **Exchange Online SMTP AUTH:** `smtp.office365.com:587` (`STARTTLS`, `AUTH XOAUTH2` — basic auth deprecated in modern tenants).
+- **HVE endpoint:** `smtp.hve.mx.microsoft:587` (`STARTTLS`, authenticated internal/bulk endpoint; GA since **March 31, 2026**, accepts Basic Auth until **September 2028**).
+- **Exchange Online SMTP AUTH:** `smtp.office365.com:587` (`STARTTLS`, `AUTH XOAUTH2` — per Microsoft's **Dec 16, 2026** update, gradual default-off Basic Auth rollout begins **late January 2027**, 50-mailbox self-service exemption ends **March 31, 2027**, and final Basic Auth removal is targeted for **H2 2027**).
 - **Direct Send:** `<tenant-mx>.mail.protection.outlook.com:25` (`AUTH NONE`, tenant-owned recipients only, requires matching SPF IP).
 - **Common Microsoft SMTP Rejection:** `550 5.7.515` — Access denied; sending domain does not satisfy Microsoft's required SPF/DKIM/DMARC authentication rules. Decoded cleanly in `lib/errors.js`.
 
@@ -28,6 +28,7 @@ Concise reference for Microsoft 365 / Exchange mail interoperability implemented
 - **Auth:** HMAC-SHA256 request signing using pure WebCrypto (`subtle.importKey("raw", ...)` + `subtle.sign("HMAC", ...)`):
   - Required headers: `x-ms-date` (UTC HTTP date), `x-ms-content-sha256` (base64 SHA-256 of body), `Authorization: HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=<b64>`.
 - **String to sign:** `POST\n<pathAndQuery>\n<x-ms-date>;<host>;<x-ms-content-sha256>`.
+- **MIME extraction:** `sendViaAzureCommServices()` parses the RFC 5322 tree and populates `content.plainText`, `content.html`, and `attachments[]` (base64).
 
 ## 4. Exchange Headers & `winmail.dat` (TNEF / MS-OXTNEF)
 - **Headers (`buildMicrosoftHeaders`):** `Importance` (`high`/`normal`/`low`) paired with `X-Priority` (`1`/`3`/`5`), `Sensitivity` (`Personal`/`Private`/`Company-Confidential`), `Disposition-Notification-To`, `Thread-Topic`.

@@ -34,17 +34,17 @@ function buildSyntheticTnef(subject, filename, payloadBytes) {
   return buf;
 }
 
-test("lib/agent.js exports 16 tool schemas across MCP, OpenAI, Anthropic, and Gemini formats + redacts agentConfig", () => {
-  assert.equal(AGENT_TOOLS.length, 16);
+test("lib/agent.js exports 17 tool schemas across MCP, OpenAI, Anthropic, and Gemini formats + redacts agentConfig", () => {
+  assert.equal(AGENT_TOOLS.length, 17);
   const mcp = exportToolSchemas("mcp");
   const openai = exportToolSchemas("openai");
   const anthropic = exportToolSchemas("anthropic");
   const gemini = exportToolSchemas("gemini");
-  assert.equal(mcp.length, 16);
+  assert.equal(mcp.length, 17);
   assert.ok(mcp.every(t => t.name && t.description && t.inputSchema));
   assert.ok(openai.every(t => t.type === "function" && t.function.name && t.function.parameters));
   assert.ok(anthropic.every(t => t.name && t.input_schema));
-  assert.ok(Array.isArray(gemini.functionDeclarations) && gemini.functionDeclarations.length === 16);
+  assert.ok(Array.isArray(gemini.functionDeclarations) && gemini.functionDeclarations.length === 17);
 
   const redacted = redactExportData({
     agentConfig: { provider: "gemini", endpoint: "https://example.invalid/v1/generate", model: "gemini-test", apiKey: "SECRET_LLM_KEY" },
@@ -252,15 +252,41 @@ test("lib/agent.js executes craft (incl. Expert Mode), stealth redirect, scrub, 
   assert.equal(merge.totalRows, 60);
   assert.equal(merge.returnedRows, 60);
   assert.match(merge.previews[59].rendered, /Order 1059/);
+
+  // Extended format_print_fax modes
+  const zpl = await executeAgentTool("format_print_fax", { mode: "zpl-label", title: "PKG", lines: ["Line 1"], barcode: "999", copies: 2 });
+  assert.equal(zpl.ok, true);
+  assert.match(zpl.zpl, /\^XA.*\^PQ2.*\^XZ/s);
+  const t37 = await executeAgentTool("format_print_fax", { mode: "t37-fax", rawEmail: redirected.rawEmail, faxNumber: "+15551234567", customDomain: "ifx.test" });
+  assert.equal(t37.ok, true);
+  assert.match(t37.rawEmail, /FAX=\+15551234567@ifx\.test/);
+  const escl = await executeAgentTool("format_print_fax", { mode: "escl-settings", dpi: 300, colorMode: "RGB24" });
+  assert.equal(escl.ok, true);
+  assert.match(escl.xml, /<scan:XResolution>300<\/scan:XResolution>/);
+  const fdsn = await executeAgentTool("format_print_fax", { mode: "fax-dsn-parse", rawEmail: "Subject: Fax OK\r\n\r\nStatus: 2.0.0\r\nPages: 2\r\n" });
+  assert.equal(fdsn.ok, true);
+  assert.equal(fdsn.action, "delivered");
+  assert.equal(fdsn.pages, 2);
+
+  // 17th tool: legacy_codec
+  const uuEnc = await executeAgentTool("legacy_codec", { op: "uuencode", base64: Buffer.from("Hello UU!").toString("base64"), filename: "hi.txt" });
+  assert.equal(uuEnc.ok, true);
+  assert.match(uuEnc.encoded, /^begin 644 hi\.txt\r\n/);
+  const uuDec = await executeAgentTool("legacy_codec", { op: "uudecode", text: uuEnc.encoded });
+  assert.equal(uuDec.ok, true);
+  assert.equal(Buffer.from(uuDec.base64, "base64").toString("utf8"), "Hello UU!");
+  const asc = await executeAgentTool("legacy_codec", { op: "ascii_7bit", text: "Café — test" });
+  assert.equal(asc.ok, true);
+  assert.match(asc.text, /Cafe/);
 });
 
-test("lib/agent.js runAgentLoop drives multi-turn OpenAI-compatible, Anthropic, & Gemini tool loops in memory", async () => {
+test("lib/agent.js runAgentLoop drives multi-turn OpenAI-compatible, Anthropic, & Gemini tool loops (incl. maxSteps: 0)", async () => {
   // 1. OpenAI-compatible (Ollama / LM Studio / OpenAI) mock
   let turn = 0;
   const mockOpenAiFetch = async (_url, init) => {
     turn++;
     const body = JSON.parse(init.body);
-    assert.ok(Array.isArray(body.tools) && body.tools.length === 16);
+    assert.ok(Array.isArray(body.tools) && body.tools.length === 17);
     if (turn === 1) {
       return {
         ok: true,
@@ -299,6 +325,7 @@ test("lib/agent.js runAgentLoop drives multi-turn OpenAI-compatible, Anthropic, 
     endpoint: "http://127.0.0.1:11434/v1/chat/completions",
     model: "qwen2.5:14b",
     provider: "openai",
+    maxSteps: 0,
     fetchImpl: mockOpenAiFetch,
   });
   assert.equal(resOai.ok, true);
@@ -345,7 +372,7 @@ test("lib/agent.js runAgentLoop drives multi-turn OpenAI-compatible, Anthropic, 
     gTurn++;
     assert.equal(init.headers["x-goog-api-key"], "TEST_GEM_KEY");
     const body = JSON.parse(init.body);
-    assert.equal(body.tools[0].functionDeclarations.length, 16);
+    assert.equal(body.tools[0].functionDeclarations.length, 17);
     if (gTurn === 1) {
       return {
         ok: true,
@@ -387,7 +414,7 @@ test("lib/agent.js runAgentLoop drives multi-turn OpenAI-compatible, Anthropic, 
   assert.match(resGem.finalAnswer, /Gemini tagged/);
 });
 
-test("cli/freeredirect_mcp.py stdio MCP server handles 28 tools, 10 resources, 5 prompts, dry_run safety, and run_workflow", () => {
+test("cli/freeredirect_mcp.py stdio MCP server handles 29 tools, 10 resources, 5 prompts, warm worker, dry_run safety, and legacy_codec", () => {
   const requests = [
     { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", clientInfo: { name: "test", version: "1.0" } } },
     { jsonrpc: "2.0", method: "notifications/initialized" },
@@ -395,10 +422,11 @@ test("cli/freeredirect_mcp.py stdio MCP server handles 28 tools, 10 resources, 5
     { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "dns_studio", arguments: { op: "spf_lint", params: { record: "v=spf1 include:_spf.example.org -all" } } } },
     { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "tb_send_job", arguments: { job: { items: [{ subject: "Dry" }] } } } },
     { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "run_workflow", arguments: { action: "list_presets" } } },
-    { jsonrpc: "2.0", id: 6, method: "resources/list" },
-    { jsonrpc: "2.0", id: 7, method: "resources/read", params: { uri: "freeredirect://references/thunderbird-dual-track" } },
-    { jsonrpc: "2.0", id: 8, method: "prompts/list" },
-    { jsonrpc: "2.0", id: 9, method: "prompts/get", params: { name: "run-durable-email-workflow", arguments: { preset: "stealth-redirect-and-sign", to: "dest@example.org" } } },
+    { jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "legacy_codec", arguments: { op: "uuencode", base64: Buffer.from("warm").toString("base64"), filename: "w.txt" } } },
+    { jsonrpc: "2.0", id: 7, method: "resources/list" },
+    { jsonrpc: "2.0", id: 8, method: "resources/read", params: { uri: "freeredirect://references/thunderbird-dual-track" } },
+    { jsonrpc: "2.0", id: 9, method: "prompts/list" },
+    { jsonrpc: "2.0", id: 10, method: "prompts/get", params: { name: "run-durable-email-workflow", arguments: { preset: "stealth-redirect-and-sign", to: "dest@example.org" } } },
   ];
 
   const stdout = execFileSync("python3", [path.join(ROOT, "cli/freeredirect_mcp.py")], {
@@ -407,10 +435,10 @@ test("cli/freeredirect_mcp.py stdio MCP server handles 28 tools, 10 resources, 5
     encoding: "utf8",
   });
   const responses = stdout.trim().split("\n").map(line => JSON.parse(line));
-  assert.equal(responses.length, 9);
+  assert.equal(responses.length, 10);
 
   assert.equal(responses[0].result.serverInfo.name, "freeredirect-mcp");
-  assert.equal(responses[1].result.tools.length, 28);
+  assert.equal(responses[1].result.tools.length, 29);
 
   const spfRes = JSON.parse(responses[2].result.content[0].text);
   assert.equal(spfRes.ok, true);
@@ -424,8 +452,12 @@ test("cli/freeredirect_mcp.py stdio MCP server handles 28 tools, 10 resources, 5
   assert.equal(wfPresets.ok, true);
   assert.ok(wfPresets.presets.some(p => p.name === "stealth-redirect-and-sign"));
 
-  assert.equal(responses[5].result.resources.length, 10);
-  assert.match(responses[6].result.contents[0].text, /Thunderbird 128–162/);
-  assert.equal(responses[7].result.prompts.length, 5);
-  assert.match(responses[8].result.messages[0].content.text, /stealth-redirect-and-sign/);
+  const uuRes = JSON.parse(responses[5].result.content[0].text);
+  assert.equal(uuRes.ok, true);
+  assert.match(uuRes.encoded, /^begin 644 w\.txt\r\n/);
+
+  assert.equal(responses[6].result.resources.length, 10);
+  assert.match(responses[7].result.contents[0].text, /Thunderbird 128–162/);
+  assert.equal(responses[8].result.prompts.length, 5);
+  assert.match(responses[9].result.messages[0].content.text, /stealth-redirect-and-sign/);
 });

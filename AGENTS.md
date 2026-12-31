@@ -20,8 +20,8 @@ FreeRedirect ships a **zero-dependency stdio MCP server** that works **both with
 ```
 
 ### Exposed MCP Capabilities
-- **16 Headless Pure-ESM Tools** (via `cli/freeredirect_agent_bridge.mjs` → `lib/agent.js`, zero network I/O unless explicitly configured):
-  `craft_email`, `edit_headers`, `scrub_email`, `lint_email`, `inspect_forensics`, `keygen_dkim`, `sign_dkim`, `dns_studio`, `format_print_fax`, `dry_run_merge`, `plan_stealth_redirect`, `surgical_mime`, `crypto_auth`, `pgp_smime`, `unpack_tnef`, `run_workflow`.
+- **17 Headless Pure-ESM Tools** (via persistent NDJSON `cli/freeredirect_agent_bridge.mjs serve` → `lib/agent.js`, zero network I/O unless explicitly configured):
+  `craft_email`, `edit_headers`, `scrub_email`, `lint_email`, `inspect_forensics`, `keygen_dkim`, `sign_dkim`, `dns_studio`, `format_print_fax`, `dry_run_merge`, `plan_stealth_redirect`, `surgical_mime`, `crypto_auth`, `pgp_smime`, `unpack_tnef`, `run_workflow`, `legacy_codec`.
 - **12 Live Thunderbird Daemon Tools** (via `0600` Unix socket + 256-bit bearer token):
   `tb_status`, `tb_capabilities`, `tb_queue_list`, `tb_queue_drain`, `tb_queue_cancel`, `tb_send_job` (**`dry_run: true` by default**), `tb_export_config`, `tb_import_config` (**`dry_run: true` by default**), `tb_audit_list`, `tb_audit_verify`, `tb_probe_relay`, `tb_mfp_bridge`.
 - **10 MCP Resources:** `freeredirect://docs/codebase-map`, `dns-studio`, `printer-fax-microsoft`, `security-and-freedom`, `references/thunderbird-dual-track`, `references/microsoft-mail-apis`, `references/mozilla-gecko-modern-web`, `references/email-standards-rfcs`, `schema/experiment-api`, `manifest`.

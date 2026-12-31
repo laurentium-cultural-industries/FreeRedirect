@@ -17,7 +17,7 @@ Usage:
   freeredirect import <profiles.json>
 
   # Pure Headless & Agentic commands (works with or without Thunderbird running):
-  freeredirect mcp                                        # Run stdio MCP server (28 tools, 10 resources, 5 prompts)
+  freeredirect mcp                                        # Run stdio MCP server (29 tools, 10 resources, 5 prompts)
   freeredirect tools [--format openai|anthropic|gemini|mcp]  # Export JSON Schema tool definitions
   freeredirect call <toolName> [--args '<json>']          # Invoke any pure lib/agent.js tool
   freeredirect workflow <json-or-file>                    # Run or resume a durable workflow

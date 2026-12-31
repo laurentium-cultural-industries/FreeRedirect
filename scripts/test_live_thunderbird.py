@@ -2,13 +2,14 @@
 """
 FreeRedirect 5.0 Live End-to-End Verification Harness.
 
-Runs 3 live integration checks:
-  1. Real Thunderbird 153 ESR launch + FreeRedirect XPI add-on load under `xvfb-run -a`
-     (verifies extension registration, active state, and zero uncaught FreeRedirect crashes).
-  2. Real NativeMessaging host (`cli/freeredirect_host.py`) + 0600 bearer-authenticated
-     Unix domain socket + all 12 live `tb_*` MCP tools via `cli/freeredirect_mcp.py`.
-  3. Real headless MCP durable workflow (`stealth-redirect-and-sign` with Ed25519 DKIM)
-     + live localhost TCP SMTP capture verifying `preview === wire` and DKIM pass.
+Runs 4 live integration checks:
+  1. Real Thunderbird 153 ESR launch + FreeRedirect XPI add-on load under `xvfb-run -a`.
+  2. Real Thunderbird 162+ Release launch + FreeRedirect XPI add-on load under `xvfb-run -a`.
+  3. Real NativeMessaging host (`cli/freeredirect_host.py`) + 0600 bearer-authenticated
+     Unix domain socket + all 12 live `tb_*` MCP tools (29 total) + warm persistent worker check.
+  4. Real headless MCP durable workflow (`stealth-redirect-and-sign` with Ed25519 DKIM)
+     + live localhost TCP SMTP capture verifying `preview === wire`, DKIM pass, `legacy_codec`,
+     and `format_print_fax` (`zpl-label`, `t37-fax`, `escl-settings`).
 """
 import json
 import os
@@ -29,32 +30,39 @@ MCP_PY = os.path.join(REPO_ROOT, "cli", "freeredirect_mcp.py")
 EXT_ID = "freeredirect@laurentium.co"
 
 
-def find_thunderbird():
-    candidates = [
-        shutil.which("thunderbird"),
-        os.path.expanduser("~/.local/bin/thunderbird"),
-        os.path.expanduser("~/.local/opt/thunderbird/thunderbird"),
-    ]
+def find_thunderbird(track="esr"):
+    if track == "release":
+        candidates = [
+            shutil.which("thunderbird-release"),
+            os.path.expanduser("~/.local/bin/thunderbird-release"),
+            os.path.expanduser("~/.local/opt/thunderbird-release/thunderbird"),
+        ]
+    else:
+        candidates = [
+            shutil.which("thunderbird"),
+            os.path.expanduser("~/.local/bin/thunderbird"),
+            os.path.expanduser("~/.local/opt/thunderbird/thunderbird"),
+        ]
     for c in candidates:
         if c and os.path.isfile(c) and os.access(c, os.X_OK):
             return c
     return None
 
 
-def check_1_live_thunderbird_esr():
-    print("=== [Live 1/3] Thunderbird ESR launch & FreeRedirect XPI load ===")
+def run_thunderbird_check(label, track="esr", enable_experiments=True):
+    print(f"=== {label} ===")
     if not os.path.exists(XPI_PATH):
         raise AssertionError(f"Missing {XPI_PATH}. Run `bash scripts/verify_all.sh` first.")
-    tb_bin = find_thunderbird()
+    tb_bin = find_thunderbird(track)
     if not tb_bin:
-        raise AssertionError("Thunderbird not found. Run `bash scripts/install_thunderbird_esr.sh` first.")
+        raise AssertionError(f"Thunderbird ({track}) not found. Run `bash scripts/install_thunderbird_esr.sh --with-release` first.")
     if not shutil.which("xvfb-run"):
         raise AssertionError("xvfb-run not found. Install xvfb.")
 
     ver = subprocess.check_output([tb_bin, "--version"], text=True).strip()
     print(f"Found binary: {ver} ({tb_bin})")
 
-    tmp_profile = tempfile.mkdtemp(prefix="fr_tb_profile_")
+    tmp_profile = tempfile.mkdtemp(prefix=f"fr_tb_{track}_")
     proc = None
     logs = []
     try:
@@ -63,12 +71,13 @@ def check_1_live_thunderbird_esr():
         shutil.copy2(XPI_PATH, os.path.join(ext_dir, f"{EXT_ID}.xpi"))
 
         user_js = os.path.join(tmp_profile, "user.js")
+        exp_pref = "true" if enable_experiments else "false"
         with open(user_js, "w", encoding="utf-8") as f:
             f.write(
                 'user_pref("extensions.autoDisableScopes", 0);\n'
                 'user_pref("extensions.enabledScopes", 15);\n'
                 'user_pref("xpinstall.signatures.required", false);\n'
-                'user_pref("extensions.experiments.enabled", true);\n'
+                f'user_pref("extensions.experiments.enabled", {exp_pref});\n'
                 'user_pref("browser.dom.window.dump.enabled", true);\n'
                 'user_pref("devtools.console.stdout.content", true);\n'
                 'user_pref("devtools.console.stdout.chrome", true);\n'
@@ -176,8 +185,8 @@ def mcp_session(requests, env=None):
     return [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
 
 
-def check_2_live_daemon_and_mcp():
-    print("=== [Live 2/3] NativeMessaging host + Unix socket + 28-tool MCP RPC ===")
+def check_3_live_daemon_and_mcp():
+    print("=== [Live 3/4] NativeMessaging host + Unix socket + 29-tool warm MCP RPC ===")
     rt_dir = tempfile.mkdtemp(prefix="fr_rt_")
     env = {"FREEREDIRECT_RUNTIME_DIR": rt_dir}
     host = subprocess.Popen(
@@ -281,7 +290,7 @@ def check_2_live_daemon_and_mcp():
         ]
         resps = mcp_session(reqs, env=env)
         assert len(resps) == 16
-        assert len(resps[1]["result"]["tools"]) == 28
+        assert len(resps[1]["result"]["tools"]) == 29
         parse = lambda idx: json.loads(resps[idx]["result"]["content"][0]["text"])
         assert parse(2)["version"] == "5.0.0"
         assert parse(3)["capabilities"]["directMx"] is True
@@ -297,7 +306,21 @@ def check_2_live_daemon_and_mcp():
         assert parse(13)["cancelled"] == "job-1"
         assert "ops@example.org" in parse(14)["data"]["aliases"]
         assert parse(15)["ok"] is True and imported.get("k") == 1
-        print("PASSED: NativeMessaging host + Unix socket + all 12 live tb_* MCP tools verified.")
+
+        # Warm persistent NDJSON worker latency check (5 sequential calls in one MCP session)
+        warm_reqs = [
+            {"jsonrpc": "2.0", "id": 100, "method": "tools/call", "params": {"name": "legacy_codec", "arguments": {"op": "ascii_7bit", "text": "warmup"}}},
+            *[
+                {"jsonrpc": "2.0", "id": 101 + i, "method": "tools/call", "params": {"name": "legacy_codec", "arguments": {"op": "ascii_7bit", "text": f"msg-{i}"}}}
+                for i in range(5)
+            ],
+        ]
+        t0 = time.monotonic()
+        warm_resps = mcp_session(warm_reqs, env=env)
+        elapsed_ms = (time.monotonic() - t0) * 1000.0
+        assert len(warm_resps) == 6
+        assert all(json.loads(r["result"]["content"][0]["text"])["ok"] for r in warm_resps)
+        print(f"PASSED: NativeMessaging host + Unix socket + 12 live tb_* tools (29 total) + warm worker 6 calls in {elapsed_ms:.1f}ms.")
     finally:
         stop_ev.set()
         try:
@@ -312,8 +335,8 @@ def check_2_live_daemon_and_mcp():
         shutil.rmtree(rt_dir, ignore_errors=True)
 
 
-def check_3_mcp_workflow_and_loopback_smtp():
-    print("=== [Live 3/3] Headless MCP durable workflow -> Ed25519 DKIM -> loopback SMTP capture ===")
+def check_4_mcp_workflow_and_loopback_smtp():
+    print("=== [Live 4/4] Headless MCP workflow -> Ed25519 DKIM -> loopback SMTP + legacy/print-fax ===")
     # 1. Generate Ed25519 key + run stealth-redirect-and-sign workflow via MCP
     init_resps = mcp_session([
         {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "keygen_dkim", "arguments": {"algorithm": "ed25519"}}},
@@ -417,8 +440,8 @@ def check_3_mcp_workflow_and_loopback_smtp():
 
     assert captured.get("raw") == wire_str, "Loopback SMTP captured bytes did not match preview bytes!"
 
-    # 3. Verify DKIM signature on captured bytes via MCP crypto_auth
-    ver_resps = mcp_session([
+    # 3. Verify DKIM signature + exercise legacy_codec & format_print_fax over a single persistent MCP session
+    extra_resps = mcp_session([
         {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {
             "name": "crypto_auth",
             "arguments": {
@@ -427,17 +450,42 @@ def check_3_mcp_workflow_and_loopback_smtp():
                 "dnsTxtRecords": {"live2027._domainkey.example.org": kp["dnsRecord"]},
             },
         }},
+        {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {
+            "name": "legacy_codec",
+            "arguments": {"op": "uuencode", "base64": "SGVsbG8gVVU=", "filename": "live.txt"},
+        }},
+        {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {
+            "name": "format_print_fax",
+            "arguments": {"mode": "zpl-label", "title": "LIVE", "lines": ["E2E"], "copies": 1},
+        }},
+        {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {
+            "name": "format_print_fax",
+            "arguments": {"mode": "t37-fax", "rawEmail": captured["raw"], "faxNumber": "+15551234567", "customDomain": "ifx.test"},
+        }},
+        {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {
+            "name": "format_print_fax",
+            "arguments": {"mode": "escl-settings", "dpi": 300, "colorMode": "RGB24"},
+        }},
     ])
-    ver = json.loads(ver_resps[0]["result"]["content"][0]["text"])
+    ver = json.loads(extra_resps[0]["result"]["content"][0]["text"])
     assert ver["ok"] is True and ver["results"][0]["status"] == "pass"
-    print("PASSED: MCP durable workflow -> loopback SMTP byte-exact capture -> Ed25519 DKIM verify.")
+    uu = json.loads(extra_resps[1]["result"]["content"][0]["text"])
+    assert uu["ok"] is True and uu["encoded"].startswith("begin 644 live.txt")
+    zpl = json.loads(extra_resps[2]["result"]["content"][0]["text"])
+    assert zpl["ok"] is True and "^XA" in zpl["zpl"]
+    t37 = json.loads(extra_resps[3]["result"]["content"][0]["text"])
+    assert t37["ok"] is True and "FAX=+15551234567@ifx.test" in t37["rawEmail"]
+    escl = json.loads(extra_resps[4]["result"]["content"][0]["text"])
+    assert escl["ok"] is True and "<scan:XResolution>300</scan:XResolution>" in escl["xml"]
+    print("PASSED: MCP durable workflow -> loopback SMTP byte-exact -> Ed25519 DKIM + legacy_codec + zpl/t37/escl.")
 
 
 def main():
-    check_1_live_thunderbird_esr()
-    check_2_live_daemon_and_mcp()
-    check_3_mcp_workflow_and_loopback_smtp()
-    print("\nALL 3 LIVE END-TO-END CHECKS PASSED!")
+    run_thunderbird_check("[Live 1/4] Thunderbird 153 ESR launch & FreeRedirect XPI load", track="esr", enable_experiments=True)
+    run_thunderbird_check("[Live 2/4] Thunderbird 162+ Release launch & FreeRedirect XPI load", track="release", enable_experiments=False)
+    check_3_live_daemon_and_mcp()
+    check_4_mcp_workflow_and_loopback_smtp()
+    print("\nALL 4 LIVE END-TO-END CHECKS PASSED!")
 
 
 if __name__ == "__main__":

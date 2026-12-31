@@ -6,8 +6,8 @@ Speaks standard MCP (2024-11-05 / 2025-03-26) over newline-delimited JSON-RPC on
 with ZERO external Python packages.
 
 Exposes:
-  - 16 pure headless FreeRedirect tools via `node cli/freeredirect_agent_bridge.mjs`
-    (works even when Thunderbird is NOT running!)
+  - 17 pure headless FreeRedirect tools via persistent `node cli/freeredirect_agent_bridge.mjs serve`
+    (works even when Thunderbird is NOT running; <5ms warm latency!)
   - 12 live Thunderbird daemon tools via the 0600 bearer-authenticated Unix socket
     (dry_run=True safety default on `tb_send_job` and `tb_import_config`)
   - 10 MCP Resources (docs, curated references, schema, manifest)
@@ -194,36 +194,82 @@ MCP_PROMPTS = [
     },
 ]
 
+import atexit
+import threading
+
 _cached_headless_tools = None
+_bridge_proc = None
+_bridge_lock = threading.Lock()
+_bridge_seq = 0
+
+
+def _stop_bridge():
+    global _bridge_proc
+    if _bridge_proc is not None:
+        try:
+            if _bridge_proc.stdin:
+                _bridge_proc.stdin.close()
+            _bridge_proc.terminate()
+            _bridge_proc.wait(timeout=2)
+        except Exception:
+            try:
+                _bridge_proc.kill()
+            except Exception:
+                pass
+        _bridge_proc = None
+
+
+atexit.register(_stop_bridge)
+
+
+class _BridgeToolError(RuntimeError):
+    """Raised when the persistent Node bridge returned a valid JSON tool error."""
+
+
+def _bridge_rpc(payload):
+    global _bridge_proc, _bridge_seq
+    with _bridge_lock:
+        for attempt in range(2):
+            if _bridge_proc is None or _bridge_proc.poll() is not None:
+                _bridge_proc = subprocess.Popen(
+                    ["node", BRIDGE_MJS, "serve"],
+                    cwd=REPO_ROOT,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=sys.stderr,
+                    text=True,
+                )
+            _bridge_seq += 1
+            req = {"id": _bridge_seq, **payload}
+            try:
+                assert _bridge_proc.stdin is not None and _bridge_proc.stdout is not None
+                _bridge_proc.stdin.write(json.dumps(req) + "\n")
+                _bridge_proc.stdin.flush()
+                line = _bridge_proc.stdout.readline()
+                if not line:
+                    raise RuntimeError("Bridge closed stdout unexpectedly")
+                resp = json.loads(line)
+                if not resp.get("ok"):
+                    raise _BridgeToolError(resp.get("error") or "Bridge call failed")
+                return resp.get("result")
+            except _BridgeToolError:
+                raise
+            except Exception:
+                _stop_bridge()
+                if attempt == 1:
+                    raise
 
 
 def load_headless_tools():
     global _cached_headless_tools
     if _cached_headless_tools is not None:
         return _cached_headless_tools
-    proc = subprocess.run(
-        ["node", BRIDGE_MJS, "tools", "--format", "mcp"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    _cached_headless_tools = json.loads(proc.stdout)
+    _cached_headless_tools = _bridge_rpc({"cmd": "tools", "format": "mcp"})
     return _cached_headless_tools
 
 
 def call_headless_tool(name, args):
-    proc = subprocess.run(
-        ["node", BRIDGE_MJS, "call", name],
-        cwd=REPO_ROOT,
-        input=json.dumps(args or {}),
-        capture_output=True,
-        text=True,
-    )
-    if proc.returncode != 0:
-        err = proc.stderr.strip() or proc.stdout.strip() or f"Bridge exited with {proc.returncode}"
-        raise RuntimeError(err)
-    return json.loads(proc.stdout)
+    return _bridge_rpc({"cmd": "call", "name": name, "args": args or {}})
 
 
 def call_live_tb_tool(name, args):

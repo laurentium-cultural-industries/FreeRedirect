@@ -16,12 +16,12 @@
 
 ```mermaid
 flowchart LR
-  AGENT["AI Agents & MCP Clients<br/>Claude · Cursor · Antigravity · Gemini · Ollama<br/>cli/freeredirect_mcp.py (28 tools)"]
+  AGENT["AI Agents & MCP Clients<br/>Claude · Cursor · Antigravity · Gemini · Ollama<br/>cli/freeredirect_mcp.py (29 tools)"]
   UI["4-Tab Workbench + Copilot + Options<br/>smr_addresses.* · ui/* (7) · smr_options.*"]
   LIB["Pure ESM Core — lib/ (32 modules)<br/>Incl. lib/agent.js & lib/workflow.js · Zero XPCOM/DOM"]
   BG["Background Service<br/>Mutex Queue · IDB Store · Cron · CLI Bridge"]
   ESR["TB 153 ESR Track<br/>Experiment API (22 fns)<br/>TCPSocket · SOCKS5/Tor · DNS.sys.mjs<br/>MFP SMTP Bridge · Watch Folder"]
-  REL["TB 162+ Release Track<br/>Pure WebExtension HTTPS<br/>JMAP · MS Graph · ACS · SES · Mailgun<br/>IPP/IPPS · Fax APIs · Custom DoH"]
+  REL["TB 162+ Release Track<br/>Pure WebExtension HTTPS<br/>JMAP · MS Graph · ACS · SES · Mailgun<br/>IPP/IPPS · eSCL · Fax APIs · Custom DoH"]
 
   AGENT --> LIB
   AGENT --> BG
@@ -40,16 +40,16 @@ For the complete module-by-module inventory, monolith section maps, test coverag
 
 | Guide | Contents |
 | :--- | :--- |
-| **[`AGENTS.md`](AGENTS.md)** | AI coding/operator agent handbook: Gecko 128–162 policy, tool recipes, invariants, local CI & live TB ESR harness |
+| **[`AGENTS.md`](AGENTS.md)** | AI coding/operator agent handbook: Gecko 128–162 policy, tool recipes, invariants, local CI & dual-track live TB harness |
 | **[`llms.txt`](llms.txt)** | Concise LLM/agent discovery index with module map, references, and MCP/CLI entry points |
 | **[`.agents/skills/`](.agents/skills/)** | Auto-discovered repo skills (`freeredirect` & `freeredirect-dev`; mirrored in [`skills/freeredirect/SKILL.md`](skills/freeredirect/SKILL.md)) |
 | **[`docs/CODEBASE_MAP.md`](docs/CODEBASE_MAP.md)** | Full architectural map, Mermaid diagrams, all 32 `lib/` modules, monolith section maps, test matrix, 22 Experiment API functions, storage & IPC schemas |
 | **[`docs/references/`](docs/references/)** | Curated technical digests: Thunderbird Dual-Track, Microsoft Mail APIs, Gecko Modern Web, and Dec 2026 RFC matrix |
 | **[`docs/DNS_STUDIO.md`](docs/DNS_STUDIO.md)** | Custom TCP/53 & DoT/853 & DoH, propagation diff, FCrDNS/DNSBL, SPF flattener/evaluator, DMARCbis (RFC 9989) simulator & RUA `.xml.gz`, DKIM audit/rotation, DANE TLSA, live publisher |
-| **[`docs/PRINTER_FAX_MICROSOFT.md`](docs/PRINTER_FAX_MICROSOFT.md)** | IPP/IPPS, JetDirect 9100 PJL, LPR 515, Email-to-Print/Fax, LAN MFP SMTP Bridge, Microsoft Graph, M365 HVE, Azure ACS, `winmail.dat` TNEF unpacker |
+| **[`docs/PRINTER_FAX_MICROSOFT.md`](docs/PRINTER_FAX_MICROSOFT.md)** | Full IPP/IPPS lifecycle, JetDirect 9100 PJL/PCL5/PS/ZPL II, LPR 515, eSCL/AirScan scanners, Email-to-Print/Fax/T.37/HylaFAX/SRFax/InterFAX, legacy codecs, LAN MFP SMTP Bridge, Microsoft Graph, M365 HVE, Azure ACS, `winmail.dat` TNEF unpacker |
 | **[`docs/SECURITY_AND_FREEDOM.md`](docs/SECURITY_AND_FREEDOM.md)** | Freedom Matrix (F1–F10), Expert Mode, Vault (PBKDF2-SHA256 600k + AES-256-GCM), Worker hook sandbox, SHA-256 hash-chained audit log, CI gates |
 | **[`CHANGELOG.md`](CHANGELOG.md)** | Release history from `3.5.1` through `5.0.0 "Sovereign"` |
-| **[`cli/README.md`](cli/README.md)** | Zero-dep MCP server (`freeredirect_mcp.py`), Node bridge, native messaging daemon (`freeredirect_host.py`), and unified CLI (`freeredirect_cli.py`) |
+| **[`cli/README.md`](cli/README.md)** | Zero-dep MCP server (`freeredirect_mcp.py`, persistent NDJSON worker), Node bridge, native messaging daemon (`freeredirect_host.py`), and unified CLI (`freeredirect_cli.py`) |
 
 ---
 
@@ -57,7 +57,7 @@ For the complete module-by-module inventory, monolith section maps, test coverag
 
 FreeRedirect ships a **zero-dependency agentic & durable workflow layer** with **zero hardcoded remote LLM endpoints** and **human-in-the-loop safety**:
 
-1. **Stdio MCP Server (`cli/freeredirect_mcp.py`):** Exposes **28 tools** (16 pure-ESM offline email/MIME/crypto/TNEF/DNS/fax/merge/workflow tools + 12 live Thunderbird daemon tools with `dry_run: true` defaults on `tb_send_job`/`tb_import_config`), **10 documentation/reference resources**, and **5 workflow prompts** over JSON-RPC 2.0 stdio:
+1. **Stdio MCP Server (`cli/freeredirect_mcp.py`):** Exposes **29 tools** (17 pure-ESM offline email/MIME/crypto/TNEF/DNS/fax/print/scan/legacy/merge/workflow tools + 12 live Thunderbird daemon tools with `dry_run: true` defaults on `tb_send_job`/`tb_import_config`), **10 documentation/reference resources**, and **5 workflow prompts** over JSON-RPC 2.0 stdio:
    ```json
    {
      "mcpServers": {

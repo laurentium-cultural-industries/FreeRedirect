@@ -302,7 +302,8 @@ function startLocalSmtpServer(options = {}) {
   const authUser = String(options.authUser || "");
   const authPass = String(options.authPass || "");
   const allowedIps = Array.isArray(options.allowedIps) ? options.allowedIps.filter(Boolean) : [];
-  gServerConfig = { bindLan, authUser, authPass, allowedIps, bridgeConfig: options.bridgeConfig || null };
+  const maxCaptures = options.maxCaptures === 0 ? 0 : (Number(options.maxCaptures) || 500);
+  gServerConfig = { bindLan, authUser, authPass, allowedIps, maxCaptures, bridgeConfig: options.bridgeConfig || null };
 
   const server = Cc["@mozilla.org/network/server-socket;1"].createInstance(Ci.nsIServerSocket);
   // loopbackOnly = !bindLan (127.0.0.1 by default; 0.0.0.0 ONLY when explicitly opted in for LAN MFP/printers!)
@@ -323,6 +324,8 @@ function startLocalSmtpServer(options = {}) {
 
       let buf = "";
       let inData = false;
+      let bdatRemaining = 0;
+      let bdatLast = false;
       let dataBuf = "";
       let mailFrom = "";
       let rcptTo = [];
@@ -332,6 +335,33 @@ function startLocalSmtpServer(options = {}) {
       let pendingUser = "";
 
       write("220 FreeRedirect Local SMTP Bridge Ready\r\n");
+
+      const stripEsmtpEnvelope = (raw) => {
+        const s = String(raw || "").trim();
+        const m = s.match(/^<([^>]*)>/);
+        if (m) return `<${m[1]}>`;
+        return s.split(/\s+/)[0] || "";
+      };
+
+      const recordCapture = () => {
+        const rawBytes = new Uint8Array(dataBuf.length);
+        for (let i = 0; i < dataBuf.length; i++) rawBytes[i] = dataBuf.charCodeAt(i) & 0xff;
+        const cap = {
+          id: Services.uuid.generateUUID().toString().replace(/[{}]/g, ""),
+          receivedAt: new Date().toISOString(),
+          peerHost,
+          mailFrom,
+          rcptTo: [...rcptTo],
+          size: rawBytes.length,
+          rawB64: bytesToB64(rawBytes),
+          bridgeConfig: gServerConfig?.bridgeConfig || null,
+        };
+        gLoopbackCaptures.unshift(cap);
+        if (maxCaptures > 0 && gLoopbackCaptures.length > maxCaptures) gLoopbackCaptures.length = maxCaptures;
+        if (gFireSmtpCapture) gFireSmtpCapture.async(cap);
+        write("250 2.0.0 Ok: captured by FreeRedirect\r\n");
+        mailFrom = ""; rcptTo = []; dataBuf = "";
+      };
 
       const checkAuthPlainB64 = (b64) => {
         try {
@@ -345,23 +375,7 @@ function startLocalSmtpServer(options = {}) {
         if (inData) {
           if (line === ".") {
             inData = false;
-            const rawBytes = new Uint8Array(dataBuf.length);
-            for (let i = 0; i < dataBuf.length; i++) rawBytes[i] = dataBuf.charCodeAt(i) & 0xff;
-            const cap = {
-              id: Services.uuid.generateUUID().toString().replace(/[{}]/g, ""),
-              receivedAt: new Date().toISOString(),
-              peerHost,
-              mailFrom,
-              rcptTo: [...rcptTo],
-              size: rawBytes.length,
-              rawB64: bytesToB64(rawBytes),
-              bridgeConfig: gServerConfig?.bridgeConfig || null,
-            };
-            gLoopbackCaptures.unshift(cap);
-            if (gLoopbackCaptures.length > 100) gLoopbackCaptures.pop();
-            if (gFireSmtpCapture) gFireSmtpCapture.async(cap);
-            write("250 2.0.0 Ok: captured by FreeRedirect\r\n");
-            mailFrom = ""; rcptTo = []; dataBuf = "";
+            recordCapture();
           } else {
             dataBuf += (line.startsWith("..") ? line.slice(1) : line) + "\r\n";
           }
@@ -393,8 +407,8 @@ function startLocalSmtpServer(options = {}) {
 
         const upper = line.toUpperCase();
         if (upper.startsWith("EHLO")) {
-          write("250-FreeRedirect\r\n250-8BITMIME\r\n250-SIZE 52428800\r\n" +
-            ((authUser || authPass) ? "250-AUTH PLAIN LOGIN\r\n" : "") + "250 OK\r\n");
+          write("250-FreeRedirect\r\n250-8BITMIME\r\n250-CHUNKING\r\n250-SIZE 52428800\r\n" +
+            ((authUser || authPass) ? "250-AUTH PLAIN LOGIN\r\n250-AUTH=LOGIN\r\n" : "") + "250 OK\r\n");
         } else if (upper.startsWith("HELO")) {
           write("250 FreeRedirect\r\n");
         } else if (upper === "AUTH PLAIN") {
@@ -405,20 +419,38 @@ function startLocalSmtpServer(options = {}) {
         } else if (upper === "AUTH LOGIN") {
           awaitingAuthLogin = 1;
           write("334 VXNlcm5hbWU6\r\n");
+        } else if (upper.startsWith("AUTH LOGIN ")) {
+          try { pendingUser = atob(line.slice(11).trim()); } catch (e) { pendingUser = ""; }
+          awaitingAuthLogin = 2;
+          write("334 UGFzc3dvcmQ6\r\n");
         } else if (upper.startsWith("MAIL FROM:")) {
           if (!authed) { write("530 5.7.0 Authentication required\r\n"); return; }
-          mailFrom = line.slice(10).trim();
+          mailFrom = stripEsmtpEnvelope(line.slice(10));
           write("250 2.1.0 Ok\r\n");
         } else if (upper.startsWith("RCPT TO:")) {
           if (!authed) { write("530 5.7.0 Authentication required\r\n"); return; }
-          rcptTo.push(line.slice(8).trim());
+          rcptTo.push(stripEsmtpEnvelope(line.slice(8)));
           write("250 2.1.5 Ok\r\n");
+        } else if (upper.startsWith("BDAT ")) {
+          if (!authed) { write("530 5.7.0 Authentication required\r\n"); return; }
+          const m = line.match(/^BDAT\s+(\d+)(?:\s+(LAST))?$/i);
+          if (!m) { write("501 Syntax error in BDAT\r\n"); return; }
+          bdatRemaining = Number(m[1]) || 0;
+          bdatLast = !!m[2];
+          if (bdatRemaining === 0) {
+            if (bdatLast) { bdatLast = false; recordCapture(); }
+            else write("250 2.0.0 Chunk OK\r\n");
+          }
         } else if (upper === "DATA") {
           if (!authed) { write("530 5.7.0 Authentication required\r\n"); return; }
           inData = true; dataBuf = "";
           write("354 End data with <CR><LF>.<CR><LF>\r\n");
+        } else if (upper.startsWith("VRFY")) {
+          write("252 Cannot VRFY user, accepting message\r\n");
+        } else if (upper.startsWith("HELP")) {
+          write("214 FreeRedirect Local SMTP Bridge (ESMTP, 8BITMIME, CHUNKING, AUTH PLAIN/LOGIN)\r\n");
         } else if (upper === "RSET") {
-          mailFrom = ""; rcptTo = []; dataBuf = ""; inData = false;
+          mailFrom = ""; rcptTo = []; dataBuf = ""; inData = false; bdatRemaining = 0; bdatLast = false;
           write("250 2.0.0 Ok\r\n");
         } else if (upper === "NOOP") {
           write("250 2.0.0 Ok\r\n");
@@ -437,8 +469,20 @@ function startLocalSmtpServer(options = {}) {
               const avail = stream.available();
               if (avail === 0) { try { inS.close(); outS.close(); transport.close(0); } catch (e) {} return; }
               buf += binIn.readBytes(avail);
-              let idx;
-              while ((idx = buf.indexOf("\n")) >= 0) {
+              while (buf.length > 0) {
+                if (bdatRemaining > 0) {
+                  const take = Math.min(bdatRemaining, buf.length);
+                  dataBuf += buf.slice(0, take);
+                  buf = buf.slice(take);
+                  bdatRemaining -= take;
+                  if (bdatRemaining === 0) {
+                    if (bdatLast) { bdatLast = false; recordCapture(); }
+                    else write("250 2.0.0 Chunk OK\r\n");
+                  }
+                  continue;
+                }
+                const idx = buf.indexOf("\n");
+                if (idx < 0) break;
                 let l = buf.slice(0, idx);
                 if (l.endsWith("\r")) l = l.slice(0, -1);
                 buf = buf.slice(idx + 1);
@@ -1070,7 +1114,7 @@ function stylesheets(context, load) {
 // ============================================================
 // Legacy nsIMsgSend helpers (OAuth2 fallback & stream path)
 // ============================================================
-const MAX_HEADER_LENGTH = 16384;
+const MAX_HEADER_LENGTH = 1048576;
 let useSenderOverrideCount = 0;
 let savedUseSenderPref = null;
 function acquireUseSenderPref() {
