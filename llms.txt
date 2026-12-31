@@ -1,20 +1,34 @@
 # FreeRedirect 5.0.0 "Sovereign"
 
-> Unrestricted, GPL-2.0, zero-telemetry Thunderbird mail workbench & headless agentic email engineering toolkit. 31 pure ES modules (`lib/`), zero runtime npm deps, zero hardcoded third-party DNS/LLM/telemetry endpoints, dual-track TB 153 ESR & 162+ Release, plus a zero-dependency stdio MCP server.
+> Unrestricted, GPL-2.0, zero-telemetry Thunderbird mail workbench & headless agentic email engineering toolkit. 32 pure ES modules (`lib/`, incl. durable `lib/workflow.js` & `lib/agent.js`), zero runtime npm deps, zero hardcoded third-party DNS/LLM/telemetry endpoints, dual-track TB 153.9.0esr & 162.0 Release, plus a zero-dependency 29-tool stdio MCP server.
 
 ## Primary Documentation
 - [README.md](README.md): Overview, architecture, quickstart, compatibility matrix, test commands
-- [AGENTS.md](AGENTS.md): AI agent instructions, MCP config, hard engineering invariants, local CI
-- [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md): Complete module map, Mermaid diagrams, Experiment API (22 fns + 4 events), runtime actions, storage & IndexedDB schemas
+- [AGENTS.md](AGENTS.md): AI agent instructions, Gecko 128–162 support policy, MCP config, hard engineering invariants, local CI
+- [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md): Complete module map (32 `lib/`, 7 `ui/`), monolith section maps, test coverage matrix, Mermaid diagrams, Experiment API (22 fns + 4 events), runtime actions, storage & IndexedDB schemas
 - [docs/DNS_STUDIO.md](docs/DNS_STUDIO.md): Custom RFC 1035/8484 wire DNS, TCP/53 & DoT/853, propagation diff, FCrDNS/DNSBL, SPF flattener/simulator, DMARCbis (RFC 9989) & RUA `.xml.gz`, DKIM audit/rotation, DANE TLSA, live publisher
-- [docs/PRINTER_FAX_MICROSOFT.md](docs/PRINTER_FAX_MICROSOFT.md): IPP/IPPS, JetDirect 9100, LPR 515, Email-to-Print/Fax, LAN MFP SMTP bridge, Microsoft Graph, M365 HVE, Azure ACS, `winmail.dat` TNEF unpacker
+- [docs/PRINTER_FAX_MICROSOFT.md](docs/PRINTER_FAX_MICROSOFT.md): Full IPP/IPPS lifecycle, JetDirect 9100 PJL/PCL5/PS/ZPL II, LPR 515, eSCL/AirScan scanners, Email-to-Print/Fax/T.37/HylaFAX/SRFax/InterFAX, legacy codecs (UUencode/RFC 934/mboxrd), LAN MFP SMTP bridge, Microsoft Graph, M365 HVE, Azure ACS, `winmail.dat` TNEF unpacker
 - [docs/SECURITY_AND_FREEDOM.md](docs/SECURITY_AND_FREEDOM.md): Freedom Matrix (F1–F10), Expert Mode, Vault (PBKDF2-SHA256 600k + AES-256-GCM), Worker hook sandbox, SHA-256 hash-chained audit log
 - [CHANGELOG.md](CHANGELOG.md): Release history from 3.5.1 to 5.0.0
 
-## Agentic & CLI Entrypoints
-- [lib/agent.js](lib/agent.js): 11 pure-ESM tools (`AGENT_TOOLS`), `exportToolSchemas(mcp|openai|anthropic)`, `executeAgentTool()`, and BYO-LLM `runAgentLoop()`
-- [cli/freeredirect_mcp.py](cli/freeredirect_mcp.py): Zero-dependency stdio MCP server (18 tools, 6 resources, 4 prompts)
-- [cli/freeredirect_agent_bridge.mjs](cli/freeredirect_agent_bridge.mjs): Zero-dependency Node.js headless tool & ReAct runner
-- [cli/freeredirect_cli.py](cli/freeredirect_cli.py): Unified CLI (`mcp`, `tools`, `call`, `agent`, plus live Thunderbird daemon RPC)
-- [skills/freeredirect/SKILL.md](skills/freeredirect/SKILL.md): Reusable Agent Skill definition
+## Curated Technical Reference Digests
+- [docs/references/thunderbird-dual-track.md](docs/references/thunderbird-dual-track.md): TB 128/140/153 ESR Experiment APIs vs TB 162+ Release pure WebExtension APIs, Gecko quirks, headless ESR flags
+- [docs/references/microsoft-mail-apis.md](docs/references/microsoft-mail-apis.md): Microsoft Graph raw MIME (`202`), M365 HVE (GA Mar 2026), Exchange Direct Send/XOAUTH2 (Basic Auth off late Jan 2027), `550 5.7.515`, Azure ACS HMAC-SHA256, MS-OXTNEF (`winmail.dat`)
+- [docs/references/mozilla-gecko-modern-web.md](docs/references/mozilla-gecko-modern-web.md): Gecko 128–162 Modern Web platform policy (`<dialog closedby="any">`, `hidden="until-found"`, `light-dark()`, WebCrypto, `DecompressionStream`)
+- [docs/references/email-standards-rfcs.md](docs/references/email-standards-rfcs.md): Dec 2026 RFC matrix (RFC 5322/5321/6376/8463/8617/9989/9580/5652/8620/8010/1179/3192/T.37/eSCL/DKIM2 draft-12)
+
+## Agentic, Workflow, CLI & Verification Entrypoints
+- [lib/workflow.js](lib/workflow.js): Pure-ESM durable workflow engine (checkpoints, retries, exponential backoff, pause/resume gates, 10 built-in presets)
+- [workflows/README.md](workflows/README.md): 6 ready-to-run JSON workflows (headlined by A1 `stealth-no-dmarc-redirect`)
+- [docs/EXPLAINER_FOR_HUMANS.md](docs/EXPLAINER_FOR_HUMANS.md) & [docs/explainer.html](docs/explainer.html): Zero-jargon beginner explainer with interactive side-glossary add-on cards
+- [guides/hyperframes-a1-guide/watch.html](guides/hyperframes-a1-guide/watch.html): HyperFrames 0.10.84 cute A1 video guide with real captured FreeRedirect 5.0 UI screenshots
+- [scripts/install_mac.sh](scripts/install_mac.sh) & `Install FreeRedirect (macOS).command`: One-click macOS installer
+- [lib/agent.js](lib/agent.js): 17 pure-ESM tools (`AGENT_TOOLS`), `exportToolSchemas(mcp|openai|anthropic|gemini)`, `executeAgentTool()`, and BYO-LLM `runAgentLoop()` (`maxSteps: 0` → 100)
+- [cli/freeredirect_mcp.py](cli/freeredirect_mcp.py): Zero-dependency stdio MCP server with persistent NDJSON Node worker (29 tools, 10 resources, 5 prompts)
+- [cli/freeredirect_agent_bridge.mjs](cli/freeredirect_agent_bridge.mjs): Zero-dependency Node.js headless tool, persistent `serve` worker & ReAct runner
+- [cli/freeredirect_cli.py](cli/freeredirect_cli.py): Unified CLI (`mcp`, `tools`, `call`, `workflow`, `agent`, plus live Thunderbird daemon RPC)
+- [.agents/skills/freeredirect/SKILL.md](.agents/skills/freeredirect/SKILL.md): Auto-discovered Agent Skill definition
+- [.agents/skills/freeredirect-dev/SKILL.md](.agents/skills/freeredirect-dev/SKILL.md): Auto-discovered Contributor / Developer Skill
+- [scripts/check_map.mjs](scripts/check_map.mjs): Zero-drift codebase map validator
+- [scripts/test_live_thunderbird.py](scripts/test_live_thunderbird.py): Live Thunderbird 153.9.0esr + 162.0 Release + NativeMessaging daemon + 29-tool MCP + loopback SMTP E2E harness
 - [scripts/verify_all.sh](scripts/verify_all.sh): Local zero-cost CI verification & XPI audit script

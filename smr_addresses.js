@@ -254,7 +254,9 @@ function validateRecipientsAndFooter() {
   const expert = el("expertMode").checked;
   const invalid = entries.filter(e => !isLikelyEmail(e.value));
   const okBtn = el("addressOK");
-  const isHttpDirect = ["phaxio", "telnyx-fax"].includes(el("transportMode").value) && !!el("httpFaxNumber").value.trim();
+  const mode = el("transportMode").value;
+  const isHttpDirect = (["phaxio", "telnyx-fax", "email-fax"].includes(mode) && !!el("httpFaxNumber").value.trim())
+    || ["ipp", "jetdirect", "lpr"].includes(mode);
 
   if (invalid.length > 0 && !expert) {
     el("problem").textContent = `Recipient looks non-standard: ${invalid.map(x => x.value).join(", ")} (enable Expert Mode to let server decide).`;
@@ -1721,6 +1723,12 @@ async function init() {
         const curRaw = m ? (await buildFinalMessageBytes(m, "", null)).rawText : "";
         return runAgentLoop({ messageRaw: curRaw, ...(state.agentConfig || {}), ...opts });
       },
+      runWorkflow: async (args = {}) => {
+        const m = selected();
+        const curRaw = m ? (await buildFinalMessageBytes(m, "", null)).rawText : "";
+        return executeAgentTool("run_workflow", { action: "run", initialRawEmail: curRaw, ...args }, { currentRawEmail: curRaw });
+      },
+      resumeWorkflow: async (checkpoint, opts = {}) => executeAgentTool("run_workflow", { action: "resume", checkpoint, ...opts }),
     },
   };
 

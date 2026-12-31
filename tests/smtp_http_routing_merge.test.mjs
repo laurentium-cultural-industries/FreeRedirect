@@ -155,6 +155,97 @@ test("SMTP wire: dot-stuffing, Bcc strip, live TCP ESMTP/CRAM-MD5/BDAT/LMTP/prob
   }
 });
 
+test("SMTP wire: 2-pass dotStuffMessage edge cases (empty, leading dot, bare LF, 1 MB) & extended AUTH/preMailCommands", async () => {
+  const dec = new TextDecoder("latin1");
+  const enc = new TextEncoder();
+  assert.equal(dec.decode(dotStuffMessage(new Uint8Array(0))), "\r\n.\r\n");
+  assert.equal(dec.decode(dotStuffMessage(enc.encode(".leading\r\n.second"))), "..leading\r\n..second\r\n.\r\n");
+  assert.equal(dec.decode(dotStuffMessage(enc.encode("bare-lf\n.dot\n"))), "bare-lf\n..dot\r\n.\r\n");
+  assert.equal(dec.decode(dotStuffMessage(enc.encode("ok\r\n"))), "ok\r\n.\r\n");
+  const big = enc.encode("X".repeat(1024 * 1024) + "\r\n.end\r\n");
+  const bigStuffed = dotStuffMessage(big);
+  assert.equal(bigStuffed.length, big.length + 4);
+  assert.equal(dec.decode(bigStuffed.subarray(-12)), "\r\n..end\r\n.\r\n");
+
+  const cmds = [];
+  const srv = net.createServer((sock) => {
+    let stage = "";
+    let inData = false;
+    let dataBuf = "";
+    sock.write("220 legacy.local SMTP\r\n");
+    sock.on("data", (chunk) => {
+      const s = chunk.toString("latin1");
+      if (inData) {
+        dataBuf += s;
+        if (dataBuf.endsWith("\r\n.\r\n")) {
+          inData = false;
+          sock.write("250 OK\r\n");
+        }
+        return;
+      }
+      for (const line of s.split(/\r?\n/)) {
+        if (!line) continue;
+        cmds.push(line);
+        if (stage === "plain2") {
+          stage = "";
+          sock.write("235 OK\r\n");
+        } else if (/^HELO /i.test(line)) {
+          sock.write("250 legacy.local\r\n");
+        } else if (/^EHLO /i.test(line)) {
+          sock.write("250-legacy.local\r\n250-AUTH PLAIN OAUTHBEARER ANONYMOUS\r\n250 OK\r\n");
+        } else if (/^AUTH PLAIN$/i.test(line)) {
+          stage = "plain2";
+          sock.write("334 \r\n");
+        } else if (/^AUTH PLAIN /i.test(line)) {
+          sock.write("500 inline unsupported\r\n");
+        } else if (/^AUTH (OAUTHBEARER|ANONYMOUS) /i.test(line)) {
+          sock.write("235 OK\r\n");
+        } else if (/^(NOOP|MAIL FROM|RCPT TO)/i.test(line)) {
+          sock.write("250 OK\r\n");
+        } else if (/^DATA/i.test(line)) {
+          inData = true;
+          dataBuf = "";
+          sock.write("354 Go\r\n");
+        } else if (/^QUIT/i.test(line)) {
+          sock.write("221 Bye\r\n");
+          sock.end();
+        }
+      }
+    });
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const { port } = srv.address();
+  try {
+    const run = async (opts) => {
+      const s = net.connect(port, "127.0.0.1");
+      await new Promise((r) => s.once("connect", r));
+      return sendOverAdapter(createTcpAdapter(s), {
+        protocol: "ESMTP", socketType: 0, ehloHost: "c.test", envFrom: "a@x", recipients: ["b@y"],
+        rawBytes: enc.encode("From: a@x\r\n\r\nHi\r\n"), ...opts,
+      });
+    };
+    const rPlain2 = await run({ authMethod: "PLAIN", username: "u", password: "p", preMailCommands: ["NOOP"] });
+    assert.equal(rPlain2.status, 0);
+    assert.ok(cmds.includes("AUTH PLAIN"));
+    assert.ok(cmds.includes("NOOP"));
+
+    const rOauth = await run({ authMethod: "OAUTHBEARER", oauthToken: "tok123", username: "u@x" });
+    assert.equal(rOauth.status, 0);
+    assert.ok(cmds.some(c => c.startsWith("AUTH OAUTHBEARER ")));
+
+    const rAnon = await run({ authMethod: "ANONYMOUS", username: "anon-trace" });
+    assert.equal(rAnon.status, 0);
+    assert.ok(cmds.some(c => c.startsWith("AUTH ANONYMOUS ")));
+
+    const rHelo = await run({ heloOnly: true, skipDotStuffing: true });
+    assert.equal(rHelo.status, 0);
+    assert.ok(cmds.includes("HELO c.test"));
+  } finally {
+    srv.close();
+    srv.closeAllConnections?.();
+  }
+});
+
 test("HTTP transports: AWS SigV4 vector, JMAP, SES volatile strip, Mailgun, Postal, Webhook", async () => {
   const sig = await signAwsSigV4({
     method: "POST",

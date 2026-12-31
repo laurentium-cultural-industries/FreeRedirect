@@ -568,6 +568,7 @@ const redirect = {
           break;
         case "connectNativeDaemon":
           connectNativeDaemon();
+          if (nativePort) await messenger.storage.local.set({ autoConnectDaemon: true });
           sendResponse({ ok: !!nativePort });
           break;
         case "getCapabilities":
@@ -590,7 +591,33 @@ function connectNativeDaemon() {
       let response = { ok: false, error: "Unknown command" };
       try {
         if (cmd === "status") response = { ok: true, version: "5.0.0", experiment: await hasExperimentApi(), queueCount: (await getQueue()).length };
-        else if (cmd === "queue") response = { ok: true, queue: await getQueue() };
+        else if (cmd === "capabilities") {
+          const exp = await hasExperimentApi();
+          const caps = exp && messenger.smr?.getCapabilities ? await messenger.smr.getCapabilities() : { experiment: false };
+          response = { ok: true, experiment: exp, capabilities: caps, storageBackend: store.backend };
+        } else if (cmd === "audit") {
+          response = { ok: true, receipts: await store.listAuditReceipts() };
+        } else if (cmd === "verify_audit") {
+          response = await store.verifyAuditChain();
+        } else if (cmd === "probe_relay") {
+          if (!messenger.smr?.testRelay) throw new Error("probe_relay requires Thunderbird ESR Experiment API.");
+          response = await messenger.smr.testRelay(args || {});
+        } else if (cmd === "mfp_bridge") {
+          const act = String(args?.action || "captures").toLowerCase();
+          if (act === "start") {
+            if (!messenger.smr?.startLoopbackSmtp) throw new Error("mfp_bridge requires Thunderbird ESR Experiment API.");
+            response = await messenger.smr.startLoopbackSmtp(args?.options || args || {});
+          } else if (act === "stop") {
+            if (!messenger.smr?.stopLoopbackSmtp) throw new Error("mfp_bridge requires Thunderbird ESR Experiment API.");
+            response = await messenger.smr.stopLoopbackSmtp();
+          } else if (act === "clear") {
+            if (!messenger.smr?.clearLoopbackCaptures) throw new Error("mfp_bridge requires Thunderbird ESR Experiment API.");
+            response = await messenger.smr.clearLoopbackCaptures();
+          } else {
+            if (!messenger.smr?.getLoopbackCaptures) throw new Error("mfp_bridge requires Thunderbird ESR Experiment API.");
+            response = { ok: true, captures: await messenger.smr.getLoopbackCaptures() };
+          }
+        } else if (cmd === "queue") response = { ok: true, queue: await getQueue() };
         else if (cmd === "drain") { processQueue(); response = { ok: true }; }
         else if (cmd === "cancel") {
           await withQueueLock(async () => {

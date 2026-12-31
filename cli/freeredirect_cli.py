@@ -4,18 +4,24 @@ FreeRedirect 5.0 Unified Headless & Agentic CLI.
 Usage:
   # Live Thunderbird Daemon commands (requires Native CLI Bridge in Thunderbird):
   freeredirect status
+  freeredirect capabilities
   freeredirect queue
   freeredirect drain
   freeredirect cancel <job-id>
   freeredirect send <job.json>
+  freeredirect audit
+  freeredirect verify-audit
+  freeredirect probe <json-or-file>
+  freeredirect mfp <start|stop|captures|clear> [json-or-file]
   freeredirect export [out.json]
   freeredirect import <profiles.json>
 
   # Pure Headless & Agentic commands (works with or without Thunderbird running):
-  freeredirect mcp                                        # Run stdio MCP server (18 tools, 6 resources, 4 prompts)
-  freeredirect tools [--format openai|anthropic|mcp]      # Export JSON Schema tool definitions
+  freeredirect mcp                                        # Run stdio MCP server (29 tools, 10 resources, 5 prompts)
+  freeredirect tools [--format openai|anthropic|gemini|mcp]  # Export JSON Schema tool definitions
   freeredirect call <toolName> [--args '<json>']          # Invoke any pure lib/agent.js tool
-  freeredirect agent --endpoint <url> --model <id> --goal <prompt> [--input in.eml] [--output out.eml]
+  freeredirect workflow <json-or-file>                    # Run or resume a durable workflow
+  freeredirect agent --endpoint <url> --model <id> --goal <prompt> [--provider openai|anthropic|gemini] [--input in.eml] [--output out.eml]
 """
 import json
 import os
@@ -27,9 +33,16 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BRIDGE_MJS = os.path.join(SCRIPT_DIR, "freeredirect_agent_bridge.mjs")
 MCP_PY = os.path.join(SCRIPT_DIR, "freeredirect_mcp.py")
 
-RUNTIME_DIR = os.path.expanduser("~/.local/share/freeredirect")
+RUNTIME_DIR = os.path.expanduser(os.environ.get("FREEREDIRECT_RUNTIME_DIR", "~/.local/share/freeredirect"))
 SOCK_PATH = os.path.join(RUNTIME_DIR, "daemon.sock")
 TOKEN_PATH = os.path.join(RUNTIME_DIR, "daemon.token")
+
+
+def _load_json_or_file(raw):
+    if os.path.exists(raw):
+        with open(raw, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return json.loads(raw)
 
 
 def rpc(cmd, args=None):
@@ -66,10 +79,22 @@ def main():
         raise SystemExit(subprocess.call([sys.executable, MCP_PY]))
     if cmd in ("tools", "call"):
         raise SystemExit(subprocess.call(["node", BRIDGE_MJS, cmd, *sys.argv[2:]]))
+    if cmd == "workflow" and len(sys.argv) >= 3:
+        payload = _load_json_or_file(sys.argv[2])
+        raise SystemExit(subprocess.call(["node", BRIDGE_MJS, "call", "run_workflow", "--args", json.dumps(payload)]))
     if cmd == "agent":
         raise SystemExit(subprocess.call(["node", BRIDGE_MJS, "run", *sys.argv[2:]]))
-    if cmd in ("status", "queue", "drain"):
+    if cmd in ("status", "capabilities", "queue", "drain", "audit"):
         print(json.dumps(rpc(cmd), indent=2))
+    elif cmd == "verify-audit":
+        print(json.dumps(rpc("verify_audit"), indent=2))
+    elif cmd == "probe" and len(sys.argv) >= 3:
+        print(json.dumps(rpc("probe_relay", _load_json_or_file(sys.argv[2])), indent=2))
+    elif cmd == "mfp" and len(sys.argv) >= 3:
+        act = sys.argv[2]
+        opts = _load_json_or_file(sys.argv[3]) if len(sys.argv) >= 4 else {}
+        opts["action"] = act
+        print(json.dumps(rpc("mfp_bridge", opts), indent=2))
     elif cmd == "cancel" and len(sys.argv) >= 3:
         print(json.dumps(rpc("cancel", {"id": sys.argv[2]}), indent=2))
     elif cmd == "send" and len(sys.argv) >= 3:

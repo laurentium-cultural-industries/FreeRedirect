@@ -1,0 +1,15 @@
+{
+  "action": "run",
+  "preset": "forensic-scrub-and-lint",
+  "initialRawEmail": "Received: from tracker.example.net by inbox.example.org; Thu, 31 Dec 2026 09:00:00 +0000\r\nX-Mailer: LeakyClient 1.0\r\nFrom: Sender <sender@example.org>\r\nTo: reader@example.org\r\nSubject: Tracker Test\r\nDate: Thu, 31 Dec 2026 09:00:00 +0000\r\n\r\nCheck this link: https://example.org/post?utm_source=spy&utm_campaign=fall\r\n",
+  "params": {
+    "stripReceived": true,
+    "stripClient": true,
+    "stripUtm": true,
+    "unwrapLinks": true,
+    "stripCanaries": true,
+    "stripExif": true,
+    "regenMessageId": true,
+    "messageIdDomain": "example.org"
+  }
+}

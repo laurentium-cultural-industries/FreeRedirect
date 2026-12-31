@@ -1,0 +1,13 @@
+{
+  "action": "run",
+  "preset": "dmarc-aligned-custom-dkim-redirect",
+  "initialRawEmail": "Received: from old.relay.invalid by box.fake.domain; Wed, 30 Dec 2026 12:30:00 -0500\r\nResent-From: madeline.marlowe@fake.domain\r\nFrom: Angela White <angela.white@example.org>\r\nTo: lexi.laurent@fake.domain\r\nSubject: DMARC-Aligned Signed Redirect\r\nDate: Wed, 30 Dec 2026 12:30:00 -0500\r\n\r\nOriginal body.\r\n",
+  "params": {
+    "to": "lexxxilow@onlyfriends.xxx",
+    "date": "Thu, 31 Dec 2026 14:00:00 -0500",
+    "newBodyText": "Updated and DKIM-signed body for aligned DMARC pass.",
+    "dkimDomain": "example.org",
+    "dkimSelector": "s2027",
+    "dkimAlgorithm": "ed25519-sha256"
+  }
+}

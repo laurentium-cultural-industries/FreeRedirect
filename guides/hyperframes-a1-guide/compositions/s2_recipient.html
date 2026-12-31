@@ -1,0 +1,49 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", "Outfit", sans-serif; color: #fff; background: linear-gradient(145deg, #211636 0%, #141c2f 100%); }
+    .s2-hdr { position: absolute; top: 32px; left: 72px; right: 72px; display: flex; align-items: center; justify-content: space-between; }
+    .s2-pill { background: #ff5c93; color: #fff; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 28px; padding: 10px 26px; border-radius: 999px; }
+    .s2-cap { font-size: 28px; font-weight: 700; color: #f4eafa; }
+    .s2-frame { position: absolute; left: 72px; top: 112px; width: 1776px; height: 860px; border-radius: 22px; overflow: hidden; border: 3px solid rgba(255,255,255,0.22); box-shadow: 0 24px 60px rgba(0,0,0,0.45); background: #fff; }
+    .s2-frame img { position: absolute; left: 0; top: 0; width: 1776px; height: 999px; object-fit: cover; object-position: top left; }
+    .s2-cursor { position: absolute; width: 42px; height: 42px; z-index: 40; pointer-events: none; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45)); }
+    .s2-ring { position: absolute; border: 5px solid #ff5c93; border-radius: 14px; z-index: 30; box-shadow: 0 0 0 8px rgba(255,92,147,0.28); }
+    .s2-sticker { position: absolute; right: 98px; bottom: 72px; background: #ffd166; color: #2a1802; border-radius: 20px; padding: 16px 26px; font-size: 25px; font-weight: 800; z-index: 50; box-shadow: 0 14px 35px rgba(0,0,0,0.4); border: 3px solid #fff; }
+  </style>
+  <div id="root" data-composition-id="s2_recipient" data-width="1920" data-height="1080">
+    <div id="s2_box" class="clip" data-start="0" data-duration="7" data-track-index="0" data-layout-allow-overflow style="position:absolute;inset:0;">
+      <div class="s2-hdr">
+        <div id="s2_pill" class="s2-pill">STEP 1 · TARGET &amp; KILL SNITCH</div>
+        <div id="s2_cap" class="s2-cap">Type <code>lexxxilow@onlyfriends.xxx</code> &amp; UNCHECK <code>Resent-*</code>!</div>
+      </div>
+      <div class="s2-frame">
+        <img id="s2_img1" src="assets/screens/01_loaded_workbench.png" alt="FreeRedirect loaded workbench" />
+        <img id="s2_img2" src="assets/screens/02_recipient_lexxxi.png" alt="Recipient entered and Resent unchecked" />
+        <div id="s2_ring_to" class="s2-ring" style="left:102px;top:292px;width:1620px;height:44px;"></div>
+        <div id="s2_ring_blk" class="s2-ring" style="left:16px;top:576px;width:245px;height:34px;border-color:#5ef2c8;box-shadow:0 0 0 8px rgba(94,242,200,0.3);"></div>
+      </div>
+      <svg id="s2_cursor" class="s2-cursor" viewBox="0 0 32 32" style="left:500px;top:500px;">
+        <path d="M4 2 L4 26 L11 20 L16 30 L20 28 L15 18 L24 18 Z" fill="#ff5c93" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+      <div id="s2_sticker" class="s2-sticker">SIDE GLOSSARY: Resent-* = Snitch Header — UNCHECKED!</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s2_pill", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4, ease: "back.out(1.6)" }, 0.1);
+    tl.fromTo("#s2_cap", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, 0.25);
+    tl.fromTo("#s2_img1", { opacity: 1 }, { opacity: 1, duration: 1.5 }, 0);
+    tl.fromTo("#s2_img2", { opacity: 0 }, { opacity: 1, duration: 0.45 }, 1.6);
+    tl.fromTo("#s2_ring_to", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.4)" }, 1.4);
+    tl.to("#s2_ring_to", { opacity: 0, duration: 0.3 }, 3.4);
+    tl.fromTo("#s2_ring_blk", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.6)" }, 3.9);
+    tl.fromTo("#s2_cursor", { x: 420, y: 180, opacity: 0 }, { x: -120, y: -80, opacity: 1, duration: 0.9, ease: "power2.inOut" }, 0.5);
+    tl.to("#s2_cursor", { scale: 0.82, duration: 0.12 }, 1.55);
+    tl.to("#s2_cursor", { scale: 1, duration: 0.14 }, 1.67);
+    tl.to("#s2_cursor", { x: -360, y: 205, duration: 1.0, ease: "power2.inOut" }, 2.9);
+    tl.to("#s2_cursor", { scale: 0.82, duration: 0.12 }, 3.95);
+    tl.to("#s2_cursor", { scale: 1, duration: 0.14 }, 4.07);
+    tl.fromTo("#s2_sticker", { opacity: 0, y: 36, rotation: -2 }, { opacity: 1, y: 0, rotation: 0, duration: 0.45, ease: "back.out(1.6)" }, 4.1);
+    window.__timelines["s2_recipient"] = tl;
+  </script>
+</template>

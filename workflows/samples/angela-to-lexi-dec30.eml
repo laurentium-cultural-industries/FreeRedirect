@@ -1,0 +1,24 @@
+Return-Path: <angela.white@example.org>
+Delivered-To: lexi.laurent@fake.domain
+Received: from mx.example.org (mx.example.org [203.0.113.42])
+	by mail.fake.domain (Postfix) with ESMTPS id 9F4A12B01C
+	for <lexi.laurent@fake.domain>; Wed, 30 Dec 2026 12:30:02 -0500
+From: Angela White <angela.white@example.org>
+To: Lexi Laurent <lexi.laurent@fake.domain>
+Subject: Secret Brunch Plans & VIP Pass
+Date: Wed, 30 Dec 2026 12:30:00 -0500
+Message-ID: <dec30-brunch-2026@example.org>
+MIME-Version: 1.0
+X-Mailer: Apple Mail (2.3774.200.91)
+X-Original-To: lexi.laurent@fake.domain
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: 8bit
+
+Hey Lexi!
+
+Quick note from Dec 30th at 12:30 PM: meet me at the rooftop terrace
+tomorrow around noon. Original draft link:
+https://example.org/vip?utm_source=newsletter&utm_medium=email
+
+xo,
+Angela

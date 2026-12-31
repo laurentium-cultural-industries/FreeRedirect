@@ -1,0 +1,17 @@
+{
+  "action": "run",
+  "preset": "dns-full-domain-audit",
+  "params": {
+    "domain": "example.org",
+    "spfRecord": "v=spf1 include:_spf.example.org -all",
+    "p": "reject",
+    "np": "reject",
+    "adkim": "s",
+    "aspf": "s",
+    "oldSelector": "s2026",
+    "newSelector": "s2027",
+    "includeEd25519": true,
+    "mtaStsMode": "enforce",
+    "mxPatterns": "mail.example.org"
+  }
+}

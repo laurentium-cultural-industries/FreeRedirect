@@ -6,7 +6,7 @@ This document is the authoritative architectural and module map of **FreeRedirec
 
 ## 1. High-Level Architecture
 
-FreeRedirect uses a **Dual-Track Architecture**: every core engine (MIME AST, DKIM/DKIM2/ARC, OpenPGP v6, S/MIME CMS, DNS wire/studio/publisher, EXIF/Office & canary scrubbing, SMTP wire state machine, HTTP/JMAP/Graph/ACS/Fax transports, IPP/JetDirect/LPR printing, mail-merge, ZIP writer, cron, hook sandbox, vault, and IndexedDB storage) lives in **30 pure ES modules under `lib/`** with **zero XPCOM or DOM imports**.
+FreeRedirect uses a **Dual-Track Architecture**: every core engine (MIME AST, DKIM/DKIM2/ARC, OpenPGP v6, S/MIME CMS, DNS wire/studio/publisher, EXIF/Office & canary scrubbing, SMTP wire state machine, HTTP/JMAP/Graph/ACS/Fax transports, IPP/JetDirect/LPR printing, mail-merge, ZIP writer, cron, hook sandbox, durable workflow engine, agentic tool loop, vault, and IndexedDB storage) lives in **32 pure ES modules under `lib/`** with **zero XPCOM or DOM imports**.
 
 ```mermaid
 flowchart TB
@@ -17,18 +17,18 @@ flowchart TB
     ADDR --> UIM
   end
 
-  subgraph CORE["Pure ESM Core — lib/ (30 Modules, Zero XPCOM/DOM)"]
+  subgraph CORE["Pure ESM Core — lib/ (32 Modules, Zero XPCOM/DOM)"]
     AUTH["Crypto & Auth<br/>dkim · dkim2 · arc · dkim_verify<br/>pgp · smime · vault"]
     DNS["DNS X-Ray & Studio<br/>dns_check · dns_wire<br/>dns_studio · dns_publish"]
     MIME["MIME, Scrub & Forensics<br/>strip_rules · mime_tools · markdown · calendar<br/>exif_strip · canary_scrub · forensics · lint"]
-    TRANS["Transports, Print/Fax & Batch<br/>smtp_wire · http_transport · printer_fax<br/>routing · merge · zip_writer · cron<br/>hooks · storage_idb · report · errors"]
+    TRANS["Transports, Print/Fax, Batch & Agents<br/>smtp_wire · http_transport · printer_fax<br/>routing · merge · zip_writer · cron<br/>hooks · workflow · agent · storage_idb · report · errors"]
   end
 
   subgraph BG["Persistent Background (smr_background.js)"]
     Q["Mutex Queue Runner + Crash Recovery<br/>Parallel IdentityTargetPool + Jitter + Failover"]
     IDB["IndexedDB: freeredirect_sovereign_db<br/>payloads · drafts · transcripts · audit"]
     CRON["Alarms (Queue Wake + 1-min Cron Tick)"]
-    NAT["Optional NativeMessaging Bridge<br/>cli/freeredirect_host.py ↔ freeredirect_cli.py"]
+    NAT["Optional NativeMessaging Bridge<br/>cli/freeredirect_host.py ↔ freeredirect_cli.py ↔ freeredirect_mcp.py"]
     Q --> IDB
     CRON --> Q
     NAT --> Q
@@ -83,61 +83,67 @@ sequenceDiagram
 
 ---
 
-## 3. Complete `lib/` Module Reference (31 Pure ES Modules)
+## 3. Complete `lib/` Module Reference (32 Pure ES Modules)
 
 | Module | Lines | Internal Deps | Exported Symbols | Role / Standards |
 | :--- | ---: | :--- | :--- | :--- |
-| `lib/agent.js` | 437 | `mime_tools.js`, `markdown.js`, `calendar.js`, `canary_scrub.js`, `exif_strip.js`, `dkim.js`, `lint.js`, `forensics.js`, `report.js`, `dns_studio.js`, `printer_fax.js`, `merge.js` | `AGENT_TOOLS`, `exportToolSchemas`, `executeAgentTool`, `runAgentLoop` | 11 pure-ESM agent tools (MCP/OpenAI/Anthropic JSON Schemas) & human-in-the-loop BYO-LLM ReAct loop |
-| `lib/arc.js` | 197 | `dkim.js` | `detectArcState`, `sealMessageBytes` | RFC 8617 two-mode ARC sealer (`AAR → AMS → AS`) with precondition guard |
-| `lib/calendar.js` | 115 | — | `formatIcsUtc`, `buildIcsInvite`, `parseIcsSummary` | RFC 5545 `VCALENDAR`/`VEVENT` invite builder |
-| `lib/canary_scrub.js` | 232 | `mime_tools.js` | `unwrapTrackingUrl`, `scanCanariesAndSpoofing`, `scrubCanaries` | SafeLinks/Proofpoint/Mimecast/Yahoo/Google/FB unwrapper, zero-width/tag/bidi/homoglyph/CSS beacon scanner & scrubber |
-| `lib/cron.js` | 115 | — | `parseCron`, `nextCronDate`, `describeCron` | 5-field cron parser, next-run calculator, human description |
-| `lib/dkim.js` | 618 | — | `DKIM_DEFAULT_HEADERS`, `bytesToB64`, `b64ToBytes`, `b64UrlToBytes`, `concatBytes`, `latin1ToBytes`, `bytesToLatin1`, `foldBase64`, `pkcs1ToPkcs8`, `inspectPkcs8Oid`, `detectEd25519Support`, `parsePemPrivateKey`, `importDkimKey`, `formatBindSplitTxt`, `publicKeyFromPrivate`, `exportPublicKeyInfo`, `generateDkimKeyPair`, `canonicalizeHeaderRelaxed`, `canonicalizeHeader`, `canonicalizeBody`, `parseLogicalHeaders`, `testDkimKey`, `signMessageBytes`, `signMessageBytesDetailed` | RFC 6376 / RFC 8463 RSA-2048/4096 & Ed25519 signing, PKCS#1→PKCS#8, OID `1.3.101.112` guard, dual-signing, keygen, self-verify |
-| `lib/dkim2.js` | 362 | `dkim.js` | `canonicalizeDkim2Body`, `canonicalizeDkim2Headers`, `computeDkim2Hashes`, `generateReverseRecipe`, `applyReverseRecipe`, `signDkim2MessageBytes`, `verifyDkim2Chain` | `draft-ietf-dkim-dkim2-spec-12` `Message-Instance` + `DKIM2-Signature` + reverse-diff recipe `r=` |
-| `lib/dkim_verify.js` | 354 | `dkim.js` | `parseDkimPublicKeyTxt`, `verifyDkimSignatures`, `verifyArcChain`, `verifyAllAuth` | Oversigning-safe bottom-up DKIM & ARC `i=1..N` verifier |
-| `lib/dns_check.js` | 449 | `dkim_verify.js` | `createDohResolver`, `dmarcTreeWalk`, `checkSpfTree`, `checkDkimKeyMatch`, `checkBimi`, `checkMtaStsAndTlsRpt`, `checkDaneTlsa`, `checkDnsAlignment`, `runFullDnsXray` | RFC 9989 DMARCbis 8-query Tree Walk, SPF-10 lookup counter, DKIM `p=` match, BIMI, MTA-STS, TLS-RPT, DANE |
-| `lib/dns_publish.js` | 125 | — | `diffDnsRecords`, `publishDnsRecord` | Dry-run diff + live TXT publisher for Cloudflare, PowerDNS, deSEC, Webhook |
-| `lib/dns_studio.js` | 954 | `dkim.js`, `dkim_verify.js`, `dns_check.js` | `ipv4InCidr`, `ipv6InCidr`, `parseSpfRecord`, `buildSpfRecord`, `adjustSpfRecord`, `lintSpfRecord`, `evaluateSpf`, `flattenSpf`, `parseDmarcTags`, `buildDmarcRecord`, `lintDmarcRecord`, `checkDmarcExternalReporting`, `simulateDmarc`, `parseDmarcRuaXml`, `DEFAULT_DKIM_SELECTORS`, `buildDkimTxtRecord`, `auditDkimTxtRecord`, `scanDkimSelectors`, `planDkimRotation`, `buildMtaStsBundle`, `buildTlsRptRecord`, `buildBimiRecord`, `buildDaneTlsaFromCertPem`, `exportDnsRecords` | Full SPF/DMARCbis/DKIM adjuster, linter, evaluator, flattener, RUA XML/`.xml.gz` analyzer, rotation planner, DANE TLSA builder, zone exporters |
-| `lib/dns_wire.js` | 629 | — | `DNS_TYPE`, `RCODE_NAMES`, `encodeDnsQuery`, `decodeDnsResponse`, `createWireDohResolver`, `createTcpDnsResolver`, `checkDnsPropagation`, `ipToReversePtr`, `checkFcrDns`, `checkDnsbl` | Pure-JS RFC 1035 / RFC 8484 wire DNS, TCP/53 & DoT/853, propagation diff, FCrDNS (v4/v6), user DNSBL |
-| `lib/errors.js` | 212 | — | `decodeSmtpResponse`, `decodeHttpStatus`, `decodeSendStatus`, `isTransientSmtpError` | Decodes `nsresult`, Necko, NSS/TLS, SMTP 4xx/5xx (incl. `550 5.7.515`), JMAP & HTTP statuses |
-| `lib/exif_strip.js` | 414 | `mime_tools.js` | `crc32`, `stripJpegMetadata`, `stripPngMetadata`, `stripWebpMetadata`, `stripOfficeMetadata`, `stripAttachmentMetadata`, `scrubMessageAttachments` | ICC-safe JPEG (APP2 + SOS `FF 00`/RSTn + orientation), PNG (`iCCP`-safe), WebP (RIFF/VP8X), Office DOCX/XLSX/PPTX (`STORED`) |
-| `lib/forensics.js` | 126 | — | `parseReceivedHops`, `parseAuthenticationResults`, `analyzeMessageForensics` | `Received:` hop waterfall, transit deltas, clock skew, `Authentication-Results` parser |
-| `lib/hooks.js` | 160 | — | `HOOK_EVENTS`, `BUILTIN_EXAMPLE_SCRIPTS`, `runSandboxedHook`, `runFullTrustHook`, `serializeBlueprint`, `validateBlueprint` | Web Worker sandboxed pipeline hooks, opt-in Full-Trust runner, `.frjob.json` blueprints |
-| `lib/http_transport.js` | 495 | `dkim.js`, `errors.js`, `mime_tools.js` | `signAwsSigV4`, `sendViaJmap`, `stripSesVolatileDkimHeaders`, `sendViaSesV2`, `sendViaMailgun`, `sendViaPostal`, `fetchMicrosoftOAuthToken`, `sendViaMicrosoftGraph`, `sendViaAzureCommServices`, `sendViaFaxApi`, `sendViaWebhook`, `sendViaHttpBackend` | JMAP, SES v2 (SigV4), Mailgun, Postal, MS Graph, Azure ACS, Phaxio/Telnyx Fax APIs, Webhook |
-| `lib/lint.js` | 236 | — | `validateRfc5322Date`, `lintMessage` | RFC 5322/6376/9989 pre-send linter with Expert Mode downgrade |
-| `lib/markdown.js` | 190 | — | `compileMarkdownEmail` | Offline Markdown-to-HTML email compiler (4 themes: clean, editorial, terminal, minimal) |
-| `lib/merge.js` | 109 | `mime_tools.js` | `parseCsv`, `parseMergeInput`, `splitAndDedupeRecipients`, `buildMergeRowContext` | RFC 4180 CSV + JSON array importer, quoted-comma splitter/deduper, CR/LF/NUL-safe row context |
-| `lib/mime_tools.js` | 966 | `strip_rules.js` | `normalizeCRLF`, `splitHeaderBody`, `parseHeadersList`, `formatRfc5322Date`, `parseMailboxList`, `encodeRfc2047`, `decodeRfc2047`, `decodeBase64ToBytes`, `encodeBytesToBase64Lines`, `decodeQuotedPrintableToBytes`, `encodeBytesToQuotedPrintable`, `decodePartText`, `encodePartText`, `parseMimeTree`, `flattenMimeTree`, `replaceMimePartText`, `replaceMimePartBinary`, `updateMimePartHeaders`, `addMimePart`, `deleteMimePart`, `buildMultipartMessage`, `foldBinaryPartsForEditor`, `unfoldBinaryPartsFromEditor`, `buildThreadHeaders`, `buildListHeaders`, `parseMbox`, `exportMbox`, `formatHexDump`, `mapTextLeaves`, `generateMessageId`, `scrubMessage`, `parseFindReplaceRules`, `applyTextTransforms`, `applyMessageTransforms`, `parseRecipientParts` | Complete MIME AST, surgical CRUD, `message/rfc822` non-recursion, >128KB folding, threading, List-*, mbox, hex dump, scrubber |
-| `lib/pgp.js` | 242 | `vendor/openpgp.min.mjs` | `generatePgpKey`, `inspectPgpKey`, `checkPgpUidMismatch`, `signInlinePgp`, `signPgpMime`, `encryptPgpMime`, `verifyPgpMessage`, `decryptPgpMessage`, `buildAutocryptHeader` | OpenPGP v6 (RFC 9580) via vendored `openpgp@6.4.0`, UID mismatch warn-only override |
-| `lib/printer_fax.js` | 571 | `mime_tools.js` | `IPP_OP`, `IPP_TAG`, `ippUriToHttpUrl`, `encodeIppRequest`, `decodeIppResponse`, `ippGetPrinterAttributes`, `ippPrintJob`, `buildJetDirectPayload`, `buildLprJobFrames`, `PRINTER_GATEWAY_PRESETS`, `formatMessageForPrintGateway`, `FAX_GATEWAY_PRESETS`, `normalizeFaxE164`, `formatFaxAddress`, `buildFaxCoverSheet`, `formatMessageForFaxGateway`, `MICROSOFT_RELAY_PRESETS`, `buildMicrosoftHeaders`, `parseTnefWinmailDat` | IPP/IPPS (RFC 8010/8011), JetDirect 9100 PJL, LPR 515 (RFC 1179), Email-to-Print/Fax, M365 presets & headers, TNEF `winmail.dat` unpacker |
-| `lib/report.js` | 47 | `forensics.js` | `extractDeliverabilityVerdicts`, `summarizeBatchDeliverability` | Bcc-SMTP `Authentication-Results` verdict extractor |
-| `lib/routing.js` | 155 | `errors.js` | `matchRoutingRule`, `splitBatchAcrossRelays`, `computeJitterDelay`, `IdentityTargetPool`, `sendWithFailover` | Wildcard From-domain routing, parallel `(identity, target)` pool with 421 halving, jitter, failover |
-| `lib/smime.js` | 317 | `dkim.js` | `parseX509CertPem`, `checkSmimeSanMismatch`, `signSmimeDetached`, `parseSmimePart` | RFC 5652/8551 CMS detached `SignedData` + X.509 SAN parser + warn-only override |
-| `lib/smtp_wire.js` | 474 | — | `hmacMd5Hex`, `dotStuffMessage`, `stripBccFromWireBytes`, `SmtpWireSession`, `sendOverAdapter`, `probeOverAdapter` | Pure-JS RFC 5321 ESMTP/LMTP engine (`EHLO`, `STARTTLS`, `AUTH`, `BDAT`, `DSN`, `REQUIRETLS`, `SMTPUTF8`, probe) |
-| `lib/storage_idb.js` | 170 | — | `computeDraftKey`, `createStorageStore` | IndexedDB store (`freeredirect_sovereign_db`) + hash-chained SHA-256 audit log + Node memory fallback |
-| `lib/strip_rules.js` | 59 | — | `STRIP_TB_INTERNAL_RE`, `STRIP_MBOX_RE`, `STRIP_BCC_RE`, `STRIP_RESENT_BCC_RE`, `STRIP_TRANSPORT_RE`, `STRIP_TRACE_RE`, `STRIP_CLIENT_RE`, `DEFAULT_SCRUB_OPTS`, `shouldStripHeaderLine`, `headerLineName` | Canonical header strip regexes shared by `lib/mime_tools.js` & `smr_implementation.js` |
-| `lib/vault.js` | 82 | `dkim.js` | `encryptVault`, `decryptVault`, `verifyVaultPassphrase` | PBKDF2-SHA256 (600,000 iter) + AES-256-GCM local secret vault |
-| `lib/zip_writer.js` | 87 | `exif_strip.js` | `createZip` | Pure-JS `STORE` ZIP writer with CRC-32 for dry-run `.eml` batch exports |
+| `lib/agent.js` | 1,376 | `mime_tools.js`, `markdown.js`, `calendar.js`, `canary_scrub.js`, `exif_strip.js`, `dkim.js`, `dkim_verify.js`, `arc.js`, `dkim2.js`, `pgp.js`, `smime.js`, `lint.js`, `forensics.js`, `report.js`, `dns_studio.js`, `printer_fax.js`, `merge.js`, `workflow.js` | `AGENT_TOOLS`, `exportToolSchemas`, `executeAgentTool`, `runAgentLoop` | 17 pure-ESM agent tools (MCP/OpenAI/Anthropic/Gemini JSON Schemas) & BYO-LLM ReAct loop (OpenAI, Anthropic, Gemini; `maxSteps: 0` → 100) |
+| `lib/arc.js` | 196 | `dkim.js` | `detectArcState`, `sealMessageBytes` | RFC 8617 two-mode ARC sealer (`AAR → AMS → AS`) with precondition guard |
+| `lib/calendar.js` | 114 | — | `formatIcsUtc`, `buildIcsInvite`, `parseIcsSummary` | RFC 5545 `VCALENDAR`/`VEVENT` invite builder |
+| `lib/canary_scrub.js` | 231 | `mime_tools.js` | `unwrapTrackingUrl`, `scanCanariesAndSpoofing`, `scrubCanaries` | SafeLinks/Proofpoint/Mimecast/Yahoo/Google/FB unwrapper, zero-width/tag/bidi/homoglyph/CSS beacon scanner & scrubber |
+| `lib/cron.js` | 114 | — | `parseCron`, `nextCronDate`, `describeCron` | 5-field cron parser, next-run calculator, human description |
+| `lib/dkim.js` | 617 | — | `DKIM_DEFAULT_HEADERS`, `bytesToB64`, `b64ToBytes`, `b64UrlToBytes`, `concatBytes`, `latin1ToBytes`, `bytesToLatin1`, `foldBase64`, `pkcs1ToPkcs8`, `inspectPkcs8Oid`, `detectEd25519Support`, `parsePemPrivateKey`, `importDkimKey`, `formatBindSplitTxt`, `publicKeyFromPrivate`, `exportPublicKeyInfo`, `generateDkimKeyPair`, `canonicalizeHeaderRelaxed`, `canonicalizeHeader`, `canonicalizeBody`, `parseLogicalHeaders`, `testDkimKey`, `signMessageBytes`, `signMessageBytesDetailed` | RFC 6376 / RFC 8463 RSA-2048/4096 & Ed25519 signing, PKCS#1→PKCS#8, OID `1.3.101.112` guard, dual-signing, keygen, self-verify |
+| `lib/dkim2.js` | 361 | `dkim.js` | `canonicalizeDkim2Body`, `canonicalizeDkim2Headers`, `computeDkim2Hashes`, `generateReverseRecipe`, `applyReverseRecipe`, `signDkim2MessageBytes`, `verifyDkim2Chain` | `draft-ietf-dkim-dkim2-spec-12` `Message-Instance` + `DKIM2-Signature` + reverse-diff recipe `r=` |
+| `lib/dkim_verify.js` | 353 | `dkim.js` | `parseDkimPublicKeyTxt`, `verifyDkimSignatures`, `verifyArcChain`, `verifyAllAuth` | Oversigning-safe bottom-up DKIM & ARC `i=1..N` verifier |
+| `lib/dns_check.js` | 448 | `dkim_verify.js` | `createDohResolver`, `dmarcTreeWalk`, `checkSpfTree`, `checkDkimKeyMatch`, `checkBimi`, `checkMtaStsAndTlsRpt`, `checkDaneTlsa`, `checkDnsAlignment`, `runFullDnsXray` | RFC 9989 DMARCbis 8-query Tree Walk, SPF-10 lookup counter, DKIM `p=` match, BIMI, MTA-STS, TLS-RPT, DANE |
+| `lib/dns_publish.js` | 124 | — | `diffDnsRecords`, `publishDnsRecord` | Dry-run diff + live TXT publisher for Cloudflare, PowerDNS, deSEC, Webhook |
+| `lib/dns_studio.js` | 953 | `dkim.js`, `dkim_verify.js`, `dns_check.js` | `ipv4InCidr`, `ipv6InCidr`, `parseSpfRecord`, `buildSpfRecord`, `adjustSpfRecord`, `lintSpfRecord`, `evaluateSpf`, `flattenSpf`, `parseDmarcTags`, `buildDmarcRecord`, `lintDmarcRecord`, `checkDmarcExternalReporting`, `simulateDmarc`, `parseDmarcRuaXml`, `DEFAULT_DKIM_SELECTORS`, `buildDkimTxtRecord`, `auditDkimTxtRecord`, `scanDkimSelectors`, `planDkimRotation`, `buildMtaStsBundle`, `buildTlsRptRecord`, `buildBimiRecord`, `buildDaneTlsaFromCertPem`, `exportDnsRecords` | Full SPF/DMARCbis/DKIM adjuster, linter, evaluator, flattener, RUA XML/`.xml.gz` analyzer, rotation planner, DANE TLSA builder, zone exporters |
+| `lib/dns_wire.js` | 628 | — | `DNS_TYPE`, `RCODE_NAMES`, `encodeDnsQuery`, `decodeDnsResponse`, `createWireDohResolver`, `createTcpDnsResolver`, `checkDnsPropagation`, `ipToReversePtr`, `checkFcrDns`, `checkDnsbl` | Pure-JS RFC 1035 / RFC 8484 wire DNS, TCP/53 & DoT/853, propagation diff, FCrDNS (v4/v6), user DNSBL |
+| `lib/errors.js` | 211 | — | `decodeSmtpResponse`, `decodeHttpStatus`, `decodeSendStatus`, `isTransientSmtpError` | Decodes `nsresult`, Necko, NSS/TLS, SMTP 4xx/5xx (incl. `550 5.7.515`), JMAP & HTTP statuses |
+| `lib/exif_strip.js` | 413 | `mime_tools.js` | `crc32`, `stripJpegMetadata`, `stripPngMetadata`, `stripWebpMetadata`, `stripOfficeMetadata`, `stripAttachmentMetadata`, `scrubMessageAttachments` | ICC-safe JPEG (APP2 + SOS `FF 00`/RSTn + orientation), PNG (`iCCP`-safe), WebP (RIFF/VP8X), Office DOCX/XLSX/PPTX (`STORED`) |
+| `lib/forensics.js` | 125 | — | `parseReceivedHops`, `parseAuthenticationResults`, `analyzeMessageForensics` | `Received:` hop waterfall, transit deltas, clock skew, `Authentication-Results` parser |
+| `lib/hooks.js` | 159 | — | `HOOK_EVENTS`, `BUILTIN_EXAMPLE_SCRIPTS`, `runSandboxedHook`, `runFullTrustHook`, `serializeBlueprint`, `validateBlueprint` | Web Worker sandboxed pipeline hooks, opt-in Full-Trust runner, `.frjob.json` blueprints |
+| `lib/http_transport.js` | 574 | `dkim.js`, `errors.js`, `mime_tools.js` | `signAwsSigV4`, `sendViaJmap`, `stripSesVolatileDkimHeaders`, `sendViaSesV2`, `sendViaMailgun`, `sendViaPostal`, `fetchMicrosoftOAuthToken`, `sendViaMicrosoftGraph`, `sendViaAzureCommServices`, `sendViaFaxApi`, `sendViaWebhook`, `sendViaHttpBackend` | JMAP, SES v2 (SigV4), Mailgun, Postal, MS Graph, Azure ACS (HTML+attachments), Phaxio/Telnyx/SRFax/InterFAX Fax APIs, Webhook |
+| `lib/lint.js` | 235 | — | `validateRfc5322Date`, `lintMessage` | RFC 5322/6376/9989 pre-send linter with Expert Mode downgrade |
+| `lib/markdown.js` | 189 | — | `compileMarkdownEmail` | Offline Markdown-to-HTML email compiler (4 themes: clean, editorial, terminal, minimal) |
+| `lib/merge.js` | 108 | `mime_tools.js` | `parseCsv`, `parseMergeInput`, `splitAndDedupeRecipients`, `buildMergeRowContext` | RFC 4180 CSV + JSON array importer, quoted-comma splitter/deduper, CR/LF/NUL-safe row context |
+| `lib/mime_tools.js` | 965 | `strip_rules.js` | `normalizeCRLF`, `splitHeaderBody`, `parseHeadersList`, `formatRfc5322Date`, `parseMailboxList`, `encodeRfc2047`, `decodeRfc2047`, `decodeBase64ToBytes`, `encodeBytesToBase64Lines`, `decodeQuotedPrintableToBytes`, `encodeBytesToQuotedPrintable`, `decodePartText`, `encodePartText`, `parseMimeTree`, `flattenMimeTree`, `replaceMimePartText`, `replaceMimePartBinary`, `updateMimePartHeaders`, `addMimePart`, `deleteMimePart`, `buildMultipartMessage`, `foldBinaryPartsForEditor`, `unfoldBinaryPartsFromEditor`, `buildThreadHeaders`, `buildListHeaders`, `parseMbox`, `exportMbox`, `formatHexDump`, `mapTextLeaves`, `generateMessageId`, `scrubMessage`, `parseFindReplaceRules`, `applyTextTransforms`, `applyMessageTransforms`, `parseRecipientParts` | Complete MIME AST, surgical CRUD, `message/rfc822` non-recursion, >128KB folding, threading, List-*, mbox, hex dump, scrubber |
+| `lib/pgp.js` | 241 | `vendor/openpgp.min.mjs` | `generatePgpKey`, `inspectPgpKey`, `checkPgpUidMismatch`, `signInlinePgp`, `signPgpMime`, `encryptPgpMime`, `verifyPgpMessage`, `decryptPgpMessage`, `buildAutocryptHeader` | OpenPGP v6 (RFC 9580) via vendored `openpgp@6.4.0`, UID mismatch warn-only override |
+| `lib/printer_fax.js` | 1,183 | `mime_tools.js` | `IPP_OP`, `IPP_TAG`, `ippUriToHttpUrl`, `encodeIppRequest`, `decodeIppResponse`, `ippGetPrinterAttributes`, `ippValidateJob`, `ippCreateJob`, `ippSendDocument`, `ippPrintJob`, `ippGetJobs`, `ippGetJobAttributes`, `ippCancelJob`, `buildJetDirectPayload`, `buildPjlQuery`, `parsePjlResponse`, `buildPlainTextToPcl`, `buildPlainTextToPostScript`, `buildZplLabelPayload`, `buildLprJobFrames`, `buildLprQueueQuery`, `buildLprRemoveJob`, `parseEsclScannerCapabilities`, `buildEsclScanSettingsXml`, `esclGetCapabilities`, `esclScanDocument`, `PRINTER_GATEWAY_PRESETS`, `formatMessageForPrintGateway`, `FAX_GATEWAY_PRESETS`, `normalizeFaxE164`, `formatFaxAddress`, `buildFaxCoverSheet`, `formatMessageForFaxGateway`, `formatMessageForT37Fax`, `parseFaxStatusDsn`, `buildHylafaxJobCommands`, `MICROSOFT_RELAY_PRESETS`, `buildMicrosoftHeaders`, `parseTnefWinmailDat`, `uuencode`, `uudecode`, `burstRfc934Digest`, `packRfc934Digest`, `parseMboxrd`, `transliterateToAscii7Bit` | Full IPP/IPPS lifecycle, JetDirect 9100 PJL/PCL5/PS/ZPL II, LPR 515 queue/remove, eSCL/AirScan scanner REST, Email-to-Print (11), Email-to-Fax (14)/T.37/Fax DSN/HylaFAX, M365 presets, TNEF unpacker, UUencode/RFC 934/mboxrd/ASCII-7bit legacy codecs |
+| `lib/report.js` | 46 | `forensics.js` | `extractDeliverabilityVerdicts`, `summarizeBatchDeliverability` | Bcc-SMTP `Authentication-Results` verdict extractor |
+| `lib/routing.js` | 154 | `errors.js` | `matchRoutingRule`, `splitBatchAcrossRelays`, `computeJitterDelay`, `IdentityTargetPool`, `sendWithFailover` | Wildcard From-domain routing, parallel `(identity, target)` pool with 421 halving, jitter, failover |
+| `lib/smime.js` | 316 | `dkim.js` | `parseX509CertPem`, `checkSmimeSanMismatch`, `signSmimeDetached`, `parseSmimePart` | RFC 5652/8551 CMS detached `SignedData` + X.509 SAN parser + warn-only override |
+| `lib/smtp_wire.js` | 536 | — | `hmacMd5Hex`, `dotStuffMessage`, `stripBccFromWireBytes`, `SmtpWireSession`, `sendOverAdapter`, `probeOverAdapter` | Pure-JS RFC 5321 ESMTP/LMTP engine (`EHLO`/`HELO`, `STARTTLS`, `AUTH` incl. `OAUTHBEARER`/`ANONYMOUS` + 2-step `PLAIN`, 2-pass dot-stuffing, `BDAT`, `preMailCommands`, `DSN`, `REQUIRETLS`, `SMTPUTF8`, probe) |
+| `lib/storage_idb.js` | 169 | — | `computeDraftKey`, `createStorageStore` | IndexedDB store (`freeredirect_sovereign_db`) + hash-chained SHA-256 audit log + Node memory fallback |
+| `lib/strip_rules.js` | 58 | — | `STRIP_TB_INTERNAL_RE`, `STRIP_MBOX_RE`, `STRIP_BCC_RE`, `STRIP_RESENT_BCC_RE`, `STRIP_TRANSPORT_RE`, `STRIP_TRACE_RE`, `STRIP_CLIENT_RE`, `DEFAULT_SCRUB_OPTS`, `shouldStripHeaderLine`, `headerLineName` | Canonical header strip regexes shared by `lib/mime_tools.js` & `smr_implementation.js` |
+| `lib/vault.js` | 81 | `dkim.js` | `encryptVault`, `decryptVault`, `verifyVaultPassphrase` | PBKDF2-SHA256 (600,000 iter) + AES-256-GCM local secret vault |
+| `lib/workflow.js` | 591 | — | `WorkflowFatalError`, `WorkflowSuspendSignal`, `suspendWorkflow`, `BUILTIN_WORKFLOW_PRESETS`, `createWorkflowRun`, `runWorkflow`, `resumeWorkflow` | Durable checkpointed workflow engine: retries, exponential backoff, pause/resume human-in-the-loop approval gates, **10 built-in presets** (incl. A1 `stealth-no-dmarc-redirect`) |
+| `lib/zip_writer.js` | 86 | `exif_strip.js` | `createZip` | Pure-JS `STORE` ZIP writer with CRC-32 for dry-run `.eml` batch exports |
 
 ---
 
-## 4. UI Controllers (`ui/`) & Root Scripts
+## 4. UI Controllers (`ui/`), Root Scripts & Monolith Section Maps
 
 | File | Lines | Responsibility |
 | :--- | ---: | :--- |
-| `ui/palette.js` | 64 | Native `<dialog closedby="any">` `Ctrl+K` Command Palette with pointer fallback |
-| `ui/preflight.js` | 76 | Pinned Pre-Flight Strip, ARIA tablist with `hidden="until-found"` + `beforematch`, Compact Mode |
-| `ui/tab_compose.js` | 345 | Header overrides, thread stitching, `winmail.dat` TNEF unpacker, `.eml`/`.mbox` drop, body/inline `cid:`, full Surgical MIME CRUD & hex inspector |
-| `ui/tab_transport.js` | 277 | Direct SMTP/SOCKS5/Direct-MX/HTTP/Graph/ACS/Fax selectors, relay CRUD & probe, IPP/JetDirect/LPR, Email-to-Print/Fax, MFP SMTP bridge, CSV/JSON merge + row pager + dry-run ZIP, cron, presets, queue |
-| `ui/tab_crypto.js` | 204 | DKIM RSA/Ed25519 keygen/profiles/self-test, OpenPGP v6 keygen, native DNS X-Ray, inbound DKIM/ARC verifier, Received hop waterfall, canary scan |
-| `ui/tab_dns_studio.js` | 386 | Custom TCP/DoT/DoH resolver selector, propagation diff, FCrDNS/DNSBL, SPF adjuster/flattener/simulator, DMARCbis builder/simulator/RUA XML analyzer, DKIM auditor/scanner/rotation/revocation, MTA-STS/TLS-RPT/BIMI/DANE TLSA, zone exporter, live DNS publisher |
-| `ui/tab_automation.js` | 162 | Worker/Full-Trust hook editor & fixture runner, `window.freeredirect` REPL, `.frjob.json` blueprints, Watch Folder, native CLI daemon, Vault lock/unlock (scrubs plaintext copies), hash-chained audit log, Bcc-SMTP verdict lookup |
-| `smr_addresses.js` | 1,716 | Main 4-tab orchestrator, `buildFinalMessageBytes()`, unified presets/templates, per-identity `remember`, `aliases` datalist, `closeonsuccess`, recipient validation & autocomplete, `executeSend()`, folder repair/replace, `globalThis.freeredirect` REPL SDK |
-| `smr_background.js` | 742 | Persistent background service: mutex-locked queue, crash recovery (`sending → interrupted`), `saveSentCopyIfRequested()`, JIT merge renderer, alarms + cron tick, MFP bridge listener, Watch Folder listener, `composeAction` / `onBeforeSend` handoff, native CLI bridge |
-| `smr_implementation.js` | 1,631 | Classic-JS privileged Experiment API bridge (`resource://freeredirect/lib/`), `TCPSocket` + `nsIProtocolProxyService` SOCKS5/Tor adapters, dual-mode `nsIServerSocket` SMTP bridge (2-step `AUTH PLAIN` + `AUTH LOGIN`), `DNS.sys.mjs`, `nsIFile` Watch Folder, `nsIMsgSend` OAuth2 fallback, Thunderbird Filter Action |
-| `smr_options.js` | 174 | Options UI controller: autocomplete prefs, compose intercept toggle, filter preset bindings (unified `presets` + `templates`), queue manager, address book toggles |
-| `profiles.js` | 188 | Secret-safe JSON export (redacts relay/proxy/HTTP/DNS-publisher/DKIM/PGP/S-MIME secrets by default), forward-compatible merge/replace import syncing `presets` ↔ `templates`, history CSV export |
-| `l10n.js` | 58 | `__MSG_*__` DOM localizer across 34 `_locales/` directories |
+| `ui/palette.js` | 63 | Native `<dialog closedby="any">` `Ctrl+K` Command Palette with pointer fallback |
+| `ui/preflight.js` | 75 | Pinned Pre-Flight Strip, ARIA tablist with `hidden="until-found"` + `beforematch`, Compact Mode |
+| `ui/tab_compose.js` | 344 | Header overrides, thread stitching, `winmail.dat` TNEF unpacker, `.eml`/`.mbox` drop, body/inline `cid:`, full Surgical MIME CRUD & hex inspector |
+| `ui/tab_transport.js` | 276 | Direct SMTP/SOCKS5/Direct-MX/HTTP/Graph/ACS/Fax selectors, relay CRUD & probe, IPP/JetDirect/LPR, Email-to-Print/Fax, MFP SMTP bridge, CSV/JSON merge + row pager + dry-run ZIP, cron, presets, queue |
+| `ui/tab_crypto.js` | 203 | DKIM RSA/Ed25519 keygen/profiles/self-test, OpenPGP v6 keygen, native DNS X-Ray, inbound DKIM/ARC verifier, Received hop waterfall, canary scan |
+| `ui/tab_dns_studio.js` | 385 | Custom TCP/DoT/DoH resolver selector, propagation diff, FCrDNS/DNSBL, SPF adjuster/flattener/simulator, DMARCbis builder/simulator/RUA XML analyzer, DKIM auditor/scanner/rotation/revocation, MTA-STS/TLS-RPT/BIMI/DANE TLSA, zone exporter, live DNS publisher |
+| `ui/tab_automation.js` | 230 | Worker/Full-Trust hook editor & fixture runner, BYO-LLM Agentic Copilot (incl. Gemini schema export), `window.freeredirect` REPL, `.frjob.json` blueprints, Watch Folder, native CLI daemon, Vault lock/unlock (scrubs plaintext copies), hash-chained audit log, Bcc-SMTP verdict lookup |
+| `smr_addresses.js` | 1,741 | Main 4-tab orchestrator, `buildFinalMessageBytes()`, unified presets/templates, per-identity `remember`, `aliases` datalist, `closeonsuccess`, recipient validation & autocomplete, `executeSend()`, folder repair/replace, `globalThis.freeredirect` REPL SDK (incl. `agent.runWorkflow` / `resumeWorkflow`) |
+| `smr_background.js` | 768 | Persistent background service: mutex-locked queue, crash recovery (`sending → interrupted`), `saveSentCopyIfRequested()`, JIT merge renderer, alarms + cron tick, MFP bridge listener, Watch Folder listener, `composeAction` / `onBeforeSend` handoff, native CLI bridge (12 live RPC commands) |
+| `smr_implementation.js` | 1,674 | Classic-JS privileged Experiment API bridge (`resource://freeredirect/lib/`), `TCPSocket` + `nsIProtocolProxyService` SOCKS5/Tor adapters, dual-mode `nsIServerSocket` SMTP bridge (inline/2-step `AUTH PLAIN` + `AUTH LOGIN`, `AUTH=LOGIN`, `BDAT`, `VRFY`/`HELP`, ESMTP param stripping, configurable `maxCaptures`), `DNS.sys.mjs`, `nsIFile` Watch Folder, `nsIMsgSend` OAuth2 fallback, Thunderbird Filter Action |
+| `smr_options.js` | 173 | Options UI controller: autocomplete prefs, compose intercept toggle, filter preset bindings (unified `presets` + `templates`), queue manager, address book toggles |
+| `profiles.js` | 193 | Secret-safe JSON export (redacts relay/proxy/HTTP/DNS-publisher/agentConfig/DKIM/PGP/S-MIME secrets by default), forward-compatible merge/replace import syncing `presets` ↔ `templates`, history CSV export |
+| `l10n.js` | 57 | `__MSG_*__` DOM localizer across 34 `_locales/` directories |
+
+### Monolith Section Maps
+- **`smr_addresses.js` (1,741 lines):** L82 Utility Helpers · L211 Recipient Rows & Autocomplete (`validateRecipientsAndFooter`) · L363 Draft Display & Render · L436 Selectors (SMTP, Identities, Folders) · L528 Unified In-Memory Message Builder (`L682 buildFinalMessageBytes()`) · L888 Live Pre-Flight & Compare / Wire Diff · L1013 Presets, Groups, Queue & Draft Persistence · L1194 Undo Wait Dialog · L1217 Send Action (`executeSend()`) · L1318 Startup Wiring (`init()`, Command Palette, `globalThis.freeredirect` REPL/Agent SDK).
+- **`smr_background.js` (768 lines):** L84 `recoverInterruptedJobs()` · L107 `saveSentCopyIfRequested()` · L132 `syncFilterPresetToExperiment()` · L244 `processQueue()` · L418 Window Launcher (supports 0 selected messages) · L585 `connectNativeDaemon()` (12 RPC commands) · L720 `start()`.
+- **`smr_implementation.js` (1,674 lines):** L50 `getMainWin()` · L85 Direct Privileged Socket Adapters (`TCPSocket` + SOCKS5/Tor) · L298 Dual-Mode Local SMTP Server (`startLocalSmtpServer()`) · L514 Watch Folder Poller (`nsIFile`) · L561 Main ExtensionAPI Class (22 functions + 4 events) · L1115 Legacy `nsIMsgSend` Helpers (OAuth2 fallback) · L1529 Thunderbird Message Filter Action.
 
 ---
 
@@ -206,12 +212,46 @@ sequenceDiagram
 
 ---
 
-## 8. Agentic MCP Server, Headless CLI & Local CI (`cli/`, `scripts/`, `skills/`)
+## 8. Agentic MCP Server, Headless CLI & Local CI (`cli/`, `scripts/`, `.agents/`)
 
-- `cli/freeredirect_mcp.py`: Zero-dependency stdio MCP server (JSON-RPC 2.0) exposing **18 tools** (11 headless `lib/agent.js` tools + 7 live Thunderbird daemon tools with `dry_run: true` defaults on `tb_send_job` and `tb_import_config`), **6 resources**, and **4 prompts**.
-- `cli/freeredirect_agent_bridge.mjs`: Zero-dependency Node.js bridge (`tools`, `call`, `run`) driving `lib/agent.js` with or without Thunderbird running.
-- `cli/freeredirect_host.py`: Spawned by Thunderbird via WebExtension `nativeMessaging` (`freeredirect_host`). Uses standard 4-byte little-endian length-prefixed JSON frames on `stdin`/`stdout`. Exposes `~/.local/share/freeredirect/daemon.sock` (`0600`) authenticated with a `0600` random 64-hex bearer token in `daemon.token`. Accepts socket JSON commands up to **32 MB**.
-- `cli/freeredirect_cli.py`: Unified CLI supporting `mcp`, `tools`, `call`, `agent`, plus live daemon RPC (`status`, `queue`, `drain`, `cancel`, `send`, `export`, `import`).
-- `cli/install_native_host.sh`: Installs `freeredirect_host.json` to `~/.mozilla/native-messaging-hosts` (Linux) or `~/Library/Application Support/Mozilla/NativeMessagingHosts` (macOS).
-- `AGENTS.md`, `llms.txt`, `skills/freeredirect/SKILL.md`: Repo-level agent discovery & reusable skill bundle.
+- `cli/freeredirect_mcp.py`: Zero-dependency stdio MCP server (JSON-RPC 2.0) with a lazy persistent NDJSON Node worker exposing **29 tools** (17 headless `lib/agent.js` tools + 12 live Thunderbird daemon tools with `dry_run: true` defaults on `tb_send_job` and `tb_import_config`), **10 resources**, and **5 prompts**.
+- `cli/freeredirect_agent_bridge.mjs`: Zero-dependency Node.js bridge (`tools`, `call`, `run`, `serve` persistent NDJSON mode) driving `lib/agent.js` with or without Thunderbird running (supports OpenAI-compatible/Ollama, Anthropic, and Gemini schemas/loops).
+- `cli/freeredirect_host.py`: Spawned by Thunderbird via WebExtension `nativeMessaging` (`freeredirect_host`). Uses standard 4-byte little-endian length-prefixed JSON frames on `stdin`/`stdout`. Exposes `$FREEREDIRECT_RUNTIME_DIR/daemon.sock` (default `~/.local/share/freeredirect/daemon.sock`, `0600`) authenticated with a `0600` random 64-hex bearer token in `daemon.token`. Accepts socket JSON commands up to **32 MB**.
+- `cli/freeredirect_cli.py`: Unified CLI supporting `mcp`, `tools`, `call`, `workflow`, `agent`, plus live daemon RPC (`status`, `capabilities`, `queue`, `drain`, `cancel`, `send`, `audit`, `verify-audit`, `probe`, `mfp`, `export`, `import`).
+- `cli/install_native_host.sh`: Installs `freeredirect_host.json` to both `~/.mozilla/native-messaging-hosts` and `~/.thunderbird/native-messaging-hosts` (Linux) or `~/Library/Application Support/Mozilla/NativeMessagingHosts` (macOS).
+- `AGENTS.md`, `llms.txt`, `.agents/skills/freeredirect/SKILL.md`, `.agents/skills/freeredirect-dev/SKILL.md`, `skills/freeredirect/SKILL.md`: Repo-level agent discovery & auto-discovered skills.
+- `scripts/check_map.mjs`: Zero-drift validator enforcing parity between `lib/`, `ui/`, `tests/`, `docs/references/`, `schema.json`, `llms.txt`, `cli/freeredirect_mcp.py`, and `docs/CODEBASE_MAP.md`.
+- `scripts/install_thunderbird_esr.sh` & `scripts/test_live_thunderbird.py`: Official Mozilla TB **153.9.0esr** & **162.0 Release** (`--with-release`) installer and 4-check live headless E2E harness (TB 153 ESR load + TB 162.0 Release load + NativeMessaging daemon & 29-tool warm MCP RPC + durable workflow/SMTP/legacy/print-fax).
+- `Install FreeRedirect (macOS).command` & `scripts/install_mac.sh`: One-click macOS Finder installer (builds XPI if missing, clears Gatekeeper quarantine, installs into Thunderbird profiles, optional NativeMessaging host registration).
+- `workflows/` (`README.md`, `a1..a6*.json`, `samples/angela-to-lexi-dec30.eml`): 6 executable JSON workflows across the 10 built-in presets in `lib/workflow.js`, headlined by the A1 `angela.white@example.org` → `lexi.laurent@fake.domain` → `madeline.marlowe@fake.domain` → `lexxxilow@onlyfriends.xxx` (DMARC off) stealth redirect.
+- `docs/EXPLAINER_FOR_HUMANS.md` & `docs/explainer.html`: Zero-jargon beginner explainer with sticky searchable side-glossary add-on cards, dark/light mode, and interactive A1 BEFORE/AFTER diff.
+- `guides/hyperframes-a1-guide/` & `scripts/capture_ui_walkthrough.mjs`: Offline HyperFrames 0.10.84 animated video user guide (7 scenes, real live Chrome-captured FreeRedirect 5.0 screenshots, deterministic SFX/ambient audio, `watch.html` chapter player, rendered MP4).
+- `scripts/sync_ref_docs.sh`: Optional on-demand upstream RFC cache fetcher (gitignored `.cache/docs/`).
 - `scripts/verify_all.sh` & `scripts/install_git_hooks.sh`: Local zero-cost CI runner & `pre-push` hook installer (`.github/workflows/ci.yml` uses `workflow_dispatch` while Actions billing is paused).
+
+---
+
+## 9. Module ↔ Test Coverage Matrix (10 Node + 1 Python Suite)
+
+| Test Suite | Covered Modules & Guarantees |
+| :--- | :--- |
+| `tests/agent_and_mcp.test.mjs` | `lib/agent.js` (17 tools, OpenAI/Anthropic/Gemini/MCP loops, `maxSteps: 0`, Expert Mode overrides, uncapped merge, `legacy_codec`, extended `format_print_fax`), `cli/freeredirect_mcp.py` (29 tools, 10 resources, 5 prompts, warm persistent worker, `dry_run` defaults) |
+| `tests/workflow_and_live_wire.test.mjs` | `lib/workflow.js` (durable checkpoints, retries/backoff, fatal stop, pause/resume/cancel), end-to-end workflow → Ed25519 sign → `verify_dkim` → live localhost TCP SMTP (`lib/smtp_wire.js`) |
+| `tests/dkim_arc_dkim2.test.mjs` | `lib/dkim.js`, `lib/dkim_verify.js`, `lib/arc.js`, `lib/dkim2.js` |
+| `tests/dns_studio.test.mjs` | `lib/dns_wire.js`, `lib/dns_studio.js`, `lib/dns_publish.js`, `lib/dns_check.js` |
+| `tests/mime_exif_canary_forensics.test.mjs` | `lib/mime_tools.js`, `lib/strip_rules.js`, `lib/markdown.js`, `lib/calendar.js`, `lib/exif_strip.js`, `lib/canary_scrub.js`, `lib/forensics.js` |
+| `tests/pgp_smime_vault.test.mjs` | `lib/pgp.js`, `lib/smime.js` (`openssl cms -verify`), `lib/vault.js` |
+| `tests/printer_fax_microsoft.test.mjs` | `lib/printer_fax.js` (full IPP lifecycle, JetDirect PJL/PCL5/PS/ZPL, LPR queue/remove, eSCL/AirScan, Email-to-Print/Fax/T.37/HylaFAX/Fax DSN, TNEF, UUencode, RFC 934, mboxrd, 7-bit ASCII), `lib/http_transport.js` (Graph, ACS HTML+attachments, Phaxio, Telnyx, SRFax, InterFAX) |
+| `tests/smtp_http_routing_merge.test.mjs` | `lib/smtp_wire.js` (incl. 2-pass `dotStuffMessage`, `OAUTHBEARER`/`ANONYMOUS`/2-step `PLAIN`, `heloOnly`/`preMailCommands`/`skipDotStuffing`), `lib/http_transport.js`, `lib/errors.js`, `lib/dns_check.js`, `lib/routing.js`, `lib/merge.js`, `lib/zip_writer.js`, `lib/cron.js`, `lib/storage_idb.js`, `lib/report.js` |
+| `tests/freedom_guarantees.test.mjs` | Freedom Gates 1–5 (`manifest.json`, `profiles.js`, `lib/lint.js`, `lib/hooks.js`, DOM IDs, `schema.json`, CLI `py_compile`) |
+| `tests/contracts_and_regression.test.mjs` | Cross-module `lib/` import/export contracts, `schema.json` ↔ `smr_implementation.js` (22 fns / 4 events, `stripEsmtpEnvelope`, `maxCaptures`), `profiles.js`, `cli/freeredirect_host.py` framing |
+| `tests/cross_verify_python.py` | 36 cross-verification checks of `lib/dkim.js` & `lib/arc.js` against reference Python `dkimpy 1.1.8` + `authres` |
+
+---
+
+## 10. Curated Technical Reference Digests (`docs/references/`)
+
+- `docs/references/thunderbird-dual-track.md` — TB 128/140/153 ESR Experiment APIs vs TB 162+ Release pure WebExtension APIs, Gecko quirks, headless ESR flags
+- `docs/references/microsoft-mail-apis.md` — Microsoft Graph raw MIME (`202`), M365 HVE, Exchange Direct Send/XOAUTH2, `550 5.7.515`, Azure ACS HMAC-SHA256, MS-OXTNEF (`winmail.dat`)
+- `docs/references/mozilla-gecko-modern-web.md` — Gecko 128–162 Modern Web platform policy, fallbacks, WebCrypto, `DecompressionStream`, CSP
+- `docs/references/email-standards-rfcs.md` — Dec 2026 RFC matrix (5322, 5321, 6376, 8463, 8617, 9989, 9580, 5652, 8620, 8010, 1179, 3192, DKIM2 draft-12)

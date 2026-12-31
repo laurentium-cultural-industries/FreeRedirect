@@ -122,6 +122,10 @@ test("schema.json <-> smr_implementation.js Experiment API contract & classic-JS
   assert.equal(/^\s*(?:import|export)\s/m.test(impl), false, "smr_implementation.js must not contain top-level ESM import/export");
   assert.match(impl, /function getMainWin\(/);
   assert.match(impl, /awaitingAuthPlain/);
+  assert.match(impl, /stripEsmtpEnvelope/);
+  assert.match(impl, /maxCaptures/);
+  assert.match(impl, /AUTH=LOGIN/);
+  assert.match(impl, /BDAT/);
   assert.match(impl, /fccFolderId/);
 });
 

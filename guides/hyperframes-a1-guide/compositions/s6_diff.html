@@ -1,0 +1,34 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", "Outfit", sans-serif; color: #fff; background: linear-gradient(145deg, #121c33 0%, #1d152d 100%); }
+    .s6-hdr { position: absolute; top: 32px; left: 72px; right: 72px; display: flex; align-items: center; justify-content: space-between; }
+    .s6-pill { background: #5b4de0; color: #fff; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 28px; padding: 10px 26px; border-radius: 999px; }
+    .s6-cap { font-size: 28px; font-weight: 700; color: #e8e6ff; }
+    .s6-frame { position: absolute; left: 72px; top: 112px; width: 1776px; height: 860px; border-radius: 22px; overflow: hidden; border: 3px solid #5ef2c8; box-shadow: 0 24px 60px rgba(0,0,0,0.45); background: #fff; }
+    .s6-frame img { position: absolute; left: 0; top: 0; width: 1776px; height: 999px; object-fit: cover; object-position: bottom left; }
+    .s6-badge { position: absolute; left: 102px; bottom: 72px; background: #0d3629; color: #61f4c7; border-radius: 18px; padding: 16px 26px; font-family: "JetBrains Mono", monospace; font-size: 23px; font-weight: 700; border: 3px solid #5ef2c8; z-index: 50; box-shadow: 0 14px 35px rgba(0,0,0,0.45); }
+    .s6-sticker { position: absolute; right: 102px; bottom: 72px; background: #ff5c93; color: #fff; border-radius: 20px; padding: 16px 28px; font-size: 25px; font-weight: 800; z-index: 50; box-shadow: 0 14px 35px rgba(0,0,0,0.45); }
+  </style>
+  <div id="root" data-composition-id="s6_diff" data-width="1920" data-height="1080">
+    <div id="s6_box" class="clip" data-start="0" data-duration="7" data-track-index="0" data-layout-allow-overflow style="position:absolute;inset:0;">
+      <div class="s6-hdr">
+        <div id="s6_pill" class="s6-pill">STEP 5 · COMPARE / WIRE DIFF</div>
+        <div id="s6_cap" class="s6-cap">Byte-exact proof: <code>preview === wire</code> (867 B → 485 B!)</div>
+      </div>
+      <div class="s6-frame">
+        <img id="s6_img" src="assets/screens/06_wire_diff.png" alt="Real FreeRedirect Wire Diff showing stripped headers" />
+      </div>
+      <div id="s6_badge" class="s6-badge">0× lexi.laurent · 0× madeline · 0× fake.domain · 0× Resent-*</div>
+      <div id="s6_sticker" class="s6-sticker">Lint: OK · Ready to Send!</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s6_pill", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4, ease: "back.out(1.6)" }, 0.1);
+    tl.fromTo("#s6_cap", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4 }, 0.25);
+    tl.fromTo("#s6_img", { scale: 1.05 }, { scale: 1, duration: 1.4, ease: "power2.out" }, 0);
+    tl.fromTo("#s6_badge", { opacity: 0, y: 32 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.5)" }, 1.8);
+    tl.fromTo("#s6_sticker", { opacity: 0, y: 32, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.7)" }, 2.7);
+    window.__timelines["s6_diff"] = tl;
+  </script>
+</template>

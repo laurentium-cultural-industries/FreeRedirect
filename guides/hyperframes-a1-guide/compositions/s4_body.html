@@ -1,0 +1,34 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", "Outfit", sans-serif; color: #fff; background: linear-gradient(145deg, #102a29 0%, #1d1532 100%); }
+    .s4-hdr { position: absolute; top: 32px; left: 72px; right: 72px; display: flex; align-items: center; justify-content: space-between; }
+    .s4-pill { background: #0e9f76; color: #fff; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 28px; padding: 10px 26px; border-radius: 999px; }
+    .s4-cap { font-size: 28px; font-weight: 700; color: #eafaf5; }
+    .s4-frame { position: absolute; left: 72px; top: 112px; width: 1776px; height: 860px; border-radius: 22px; overflow: hidden; border: 3px solid rgba(255,255,255,0.22); box-shadow: 0 24px 60px rgba(0,0,0,0.45); background: #fff; }
+    .s4-frame img { position: absolute; left: 0; top: 0; width: 1776px; height: 999px; object-fit: cover; object-position: bottom left; }
+    .s4-sticker { position: absolute; right: 98px; bottom: 72px; background: #fff0f6; color: #5f0f30; border-radius: 20px; padding: 16px 26px; font-size: 25px; font-weight: 800; z-index: 50; box-shadow: 0 14px 35px rgba(0,0,0,0.4); border: 3px solid #ff5c93; }
+    .s4-badge { position: absolute; left: 100px; bottom: 72px; background: #1e1729; color: #61f4c7; border-radius: 18px; padding: 14px 24px; font-family: "JetBrains Mono", monospace; font-size: 22px; font-weight: 700; border: 2px solid #5ef2c8; }
+  </style>
+  <div id="root" data-composition-id="s4_body" data-width="1920" data-height="1080">
+    <div id="s4_box" class="clip" data-start="0" data-duration="7" data-track-index="0" data-layout-allow-overflow style="position:absolute;inset:0;">
+      <div class="s4-hdr">
+        <div id="s4_pill" class="s4-pill">STEP 3 · EDIT BODY CONTENT</div>
+        <div id="s4_cap" class="s4-cap">Click <code>Body Editor</code> — rewrite anything cleanly!</div>
+      </div>
+      <div class="s4-frame">
+        <img id="s4_img" src="assets/screens/04_body_editor.png" alt="FreeRedirect Body Editor with Madeline edited text" />
+      </div>
+      <div id="s4_badge" class="s4-badge">OLD: "rooftop terrace"  →  NEW: "penthouse lounge today at 4:00 PM"</div>
+      <div id="s4_sticker" class="s4-sticker">Also supports HTML, Markdown &amp; Surgical MIME!</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s4_pill", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4, ease: "back.out(1.6)" }, 0.1);
+    tl.fromTo("#s4_cap", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4 }, 0.25);
+    tl.fromTo("#s4_img", { scale: 1.04 }, { scale: 1, duration: 1.4, ease: "power2.out" }, 0);
+    tl.fromTo("#s4_badge", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.4)" }, 1.6);
+    tl.fromTo("#s4_sticker", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.6)" }, 2.9);
+    window.__timelines["s4_body"] = tl;
+  </script>
+</template>
