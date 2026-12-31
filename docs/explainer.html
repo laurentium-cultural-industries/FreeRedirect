@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeRedirect 5.0 — Zero-Jargon Explainer + Side Glossary</title>
+<style>
+  :root {
+    --bg: #fdf8f4;
+    --surface: #ffffff;
+    --surface-soft: #fff2eb;
+    --ink: #23192d;
+    --muted: #665874;
+    --border: #e9dce8;
+    --accent: #e04f7f;
+    --accent2: #5b4de0;
+    --mint: #0e9f76;
+    --mint-bg: #e8fbf4;
+    --amber: #b45309;
+    --amber-bg: #fff7e6;
+    --code-bg: #1e1729;
+    --code-ink: #f8f2ff;
+    --shadow: 0 10px 30px rgba(35, 25, 45, 0.07);
+    --radius: 18px;
+  }
+  [data-theme="dark"] {
+    --bg: #15101d;
+    --surface: #20182b;
+    --surface-soft: #2b203a;
+    --ink: #f8f2ff;
+    --muted: #bcaed0;
+    --border: #3a2d4e;
+    --accent: #ff77a5;
+    --accent2: #9b8eff;
+    --mint: #38e0ad;
+    --mint-bg: #122d26;
+    --amber: #fbbf24;
+    --amber-bg: #332510;
+    --code-bg: #0f0b16;
+    --code-ink: #f8f2ff;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ui-rounded, "Nunito", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.65;
+  }
+  header.hero {
+    background: linear-gradient(135deg, #ff7aa8 0%, #7a66f5 60%, #26c6a2 100%);
+    color: #fff;
+    padding: 3rem 1.5rem 2.5rem;
+    text-align: center;
+  }
+  header.hero h1 { font-size: clamp(1.9rem, 4vw, 3rem); margin: 0 0 .5rem; letter-spacing: -.02em; }
+  header.hero p { max-width: 720px; margin: 0 auto 1.25rem; font-size: 1.1rem; opacity: .96; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
+  .pill {
+    background: rgba(255,255,255,.22); backdrop-filter: blur(8px);
+    color: #fff; text-decoration: none; font-weight: 700; font-size: .9rem;
+    padding: .45rem 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.35);
+    cursor: pointer;
+  }
+  .pill:hover { background: rgba(255,255,255,.32); }
+  .layout {
+    max-width: 1320px; margin: 0 auto; padding: 2rem 1.25rem 4rem;
+    display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 2rem; align-items: start;
+  }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } aside.glossary { position: static !important; } }
+  article section.card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.75rem 2rem; margin-bottom: 1.5rem; box-shadow: var(--shadow);
+  }
+  h2 { margin-top: 0; font-size: 1.5rem; color: var(--accent2); display: flex; align-items: center; gap: .5rem; }
+  h3 { color: var(--accent); margin-bottom: .4rem; }
+  .term {
+    background: var(--surface-soft); color: var(--accent);
+    border-bottom: 2px dashed var(--accent); border-radius: 6px;
+    padding: 0 .35em; font-weight: 700; cursor: pointer; text-decoration: none;
+  }
+  .term:hover { background: var(--accent); color: #fff; }
+  .callout {
+    border-radius: 14px; padding: 1rem 1.2rem; margin: 1rem 0;
+    border-left: 5px solid var(--mint); background: var(--mint-bg);
+  }
+  .callout.warn { border-left-color: var(--amber); background: var(--amber-bg); }
+  pre {
+    background: var(--code-bg); color: var(--code-ink);
+    padding: 1rem 1.2rem; border-radius: 14px; overflow-x: auto;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; font-size: .86rem; line-height: 1.5;
+  }
+  .bad { color: #ff8aa8; font-weight: 700; }
+  .good { color: #61f4c7; font-weight: 700; }
+  .tabs { display: flex; gap: .5rem; margin-bottom: .75rem; flex-wrap: wrap; }
+  .tabs button {
+    border: 1px solid var(--border); background: var(--surface-soft); color: var(--ink);
+    padding: .5rem 1rem; border-radius: 999px; font-weight: 700; cursor: pointer;
+  }
+  .tabs button.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .95rem; }
+  th, td { border: 1px solid var(--border); padding: .65rem .8rem; text-align: left; }
+  th { background: var(--surface-soft); }
+  aside.glossary {
+    position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto;
+    background: var(--surface); border: 2px solid var(--accent2); border-radius: var(--radius);
+    padding: 1.25rem; box-shadow: var(--shadow);
+  }
+  aside.glossary h2 { font-size: 1.15rem; margin-bottom: .5rem; }
+  #gSearch {
+    width: 100%; padding: .55rem .8rem; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--ink); margin-bottom: .8rem; font-family: inherit;
+  }
+  .g-item {
+    border: 1px solid var(--border); border-radius: 12px; padding: .65rem .85rem;
+    margin-bottom: .6rem; background: var(--bg); transition: all .2s ease; font-size: .88rem;
+  }
+  .g-item strong { color: var(--accent); display: block; margin-bottom: .15rem; }
+  .g-item.pulse { border-color: var(--accent); background: var(--surface-soft); box-shadow: 0 0 0 3px rgba(224,79,127,.25); }
+  .flow-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; margin: 1rem 0;
+  }
+  .flow-box {
+    background: var(--surface-soft); border: 1px solid var(--border); border-radius: 14px;
+    padding: .9rem; text-align: center;
+  }
+  .flow-box .emoji { font-size: 1.8rem; }
+  .flow-box small { color: var(--muted); display: block; word-break: break-word; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1>💌 FreeRedirect 5.0 — Zero-Jargon Explainer</h1>
+  <p>Even if you think DNS is a boy band, you'll leave knowing how email actually works — with <strong>clickable side-glossary cards</strong> right next to every single sentence!</p>
+  <div class="pill-row">
+    <a class="pill" href="#a1">🔥 A1 Worked Example (Angela → Lexxxi)</a>
+    <a class="pill" href="#dmarc">🛡️ DMARC Bouncer Table</a>
+    <a class="pill" href="#mac">🍎 1-Click macOS Install</a>
+    <a class="pill" href="../guides/hyperframes-a1-guide/watch.html">🎬 Watch Cute Video Guide</a>
+    <button class="pill" id="themeBtn" type="button">🌙 Dark / Light</button>
+  </div>
+</header>
+
+<div class="layout">
+  <article>
+    <section class="card">
+      <h2>1. Email Is Literally Two Things: Envelope vs. Letter</h2>
+      <p>Every email travels with an <span class="term" data-term="envelope">Envelope</span> (spoken between mail servers using <span class="term" data-term="smtp">SMTP</span>, then thrown in the trash!) and a <span class="term" data-term="rfc5322">Letter</span> inside containing <span class="term" data-term="headers">Headers</span> (the labels at the top) and a <strong>Body</strong> (the actual note below a blank line).</p>
+      <div class="callout">
+        <strong>Why that matters:</strong> Normal email apps lock the letter behind glass. FreeRedirect 5.0 lets you edit <em>every single header</em>, the <em>date/time</em>, the <em>body</em>, and the <em>attachments</em> — and shows you the exact byte-for-byte wire preview before sending!
+      </div>
+      <p>Normally, hitting <strong>Forward</strong> puts <em>your</em> name in <code>From:</code>, and normal <strong>Redirect</strong> tacks a giant <span class="term" data-term="resent">Resent-*</span> snitch sticky note on top plus old <span class="term" data-term="received">Received:</span> post office stamps. FreeRedirect lets you wipe every single one clean!</p>
+    </section>
+
+    <section class="card" id="a1">
+      <h2>2. 🔥 A1 Flagship Walkthrough: Angela → Lexi → Madeline → Lexxxi</h2>
+      <div class="flow-grid">
+        <div class="flow-box"><div class="emoji">💌</div><strong>1. Angela White</strong><small>angela.white@example.org</small><small>Dec 30, 12:30 PM</small><small><em>DMARC = OFF 🏖️</em></small></div>
+        <div class="flow-box"><div class="emoji">📥</div><strong>2. Lexi Laurent</strong><small>lexi.laurent@fake.domain</small><small>Receives original mail</small></div>
+        <div class="flow-box"><div class="emoji">🪄</div><strong>3. Madeline Marlowe</strong><small>madeline.marlowe@fake.domain</small><small>Edits body, Date=Dec 31,<br>strips Resent-* &amp; traces</small></div>
+        <div class="flow-box"><div class="emoji">🎉</div><strong>4. Lexxxi Low</strong><small>lexxxilow@onlyfriends.xxx</small><small>Sees ONLY Angela White<br>&amp; Dec 31 edited email!</small></div>
+      </div>
+
+      <div class="callout">
+        <strong>YES — it works cleanly!</strong> Because <span class="term" data-term="dmarc">DMARC</span> is OFF on <code>example.org</code>, Lexxxi receives a crisp, normal email showing <strong>only</strong> <code>From: Angela White &lt;angela.white@example.org&gt;</code>, <code>To: lexxxilow@onlyfriends.xxx</code>, current <code>Date: Thu, 31 Dec 2026 14:00:00 -0500</code>, and Madeline's edited body — with <strong>zero</strong> <code>lexi.laurent</code>, <strong>zero</strong> <code>madeline.marlowe</code>, <strong>zero</strong> <code>fake.domain</code>, and <strong>zero</strong> <code>Resent-*</code> block!
+      </div>
+
+      <h3>Compare BEFORE vs. AFTER (Real Verified Output)</h3>
+      <div class="tabs">
+        <button type="button" class="active" data-view="both">Side-by-Side</button>
+        <button type="button" data-view="before">BEFORE (Dec 30)</button>
+        <button type="button" data-view="after">AFTER (Dec 31 Clean!)</button>
+      </div>
+      <div id="diffBefore">
+        <pre><span class="bad">Return-Path: &lt;angela.white@example.org&gt;</span>
+<span class="bad">Delivered-To: lexi.laurent@fake.domain</span>
+<span class="bad">Received: from mx.example.org by mail.fake.domain; Wed, 30 Dec 2026 12:30:02 -0500</span>
+From: Angela White &lt;angela.white@example.org&gt;
+<span class="bad">To: Lexi Laurent &lt;lexi.laurent@fake.domain&gt;</span>
+Subject: Secret Brunch Plans &amp; VIP Pass
+<span class="bad">Date: Wed, 30 Dec 2026 12:30:00 -0500</span>
+<span class="bad">Message-ID: &lt;dec30-brunch-2026@example.org&gt;</span>
+<span class="bad">X-Mailer: Apple Mail (2.3774.200.91)</span>
+<span class="bad">X-Original-To: lexi.laurent@fake.domain</span>
+
+<span class="bad">Hey Lexi! Quick note from Dec 30th: rooftop terrace tomorrow around noon.</span></pre>
+      </div>
+      <div id="diffAfter">
+        <pre>From: Angela White &lt;angela.white@example.org&gt;
+Subject: Secret Brunch Plans &amp; VIP Pass
+<span class="good">Message-ID: &lt;a865fc53a4b940dfb5834af9a973a2b8@example.org&gt;</span>
+<span class="good">To: lexxxilow@onlyfriends.xxx</span>
+<span class="good">Date: Thu, 31 Dec 2026 14:00:00 -0500</span>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
+
+<span class="good">Hey Lexxxi!</span>
+
+<span class="good">Meet me at the penthouse lounge today at 4:00 PM — VIP pass is waiting under your name.</span>
+
+xo,
+Angela</pre>
+      </div>
+
+      <div class="callout warn">
+        <strong>Honest pro-tip:</strong> Receiving mail servers always stamp <em>one</em> new <code>Received:</code> line from whatever SMTP server handed them the message at delivery time. Normal inbox apps (Gmail, Outlook, Apple Mail) hide it from humans, and if you want even raw headers to say <code>example.org</code> (or to pass strict DMARC <code>p=reject</code>!), send through <code>example.org</code>'s relay or attach an aligned <span class="term" data-term="dkim">DKIM</span> key using premade workflow <strong>A2</strong>!
+      </div>
+
+      <h3>Run the Exact A1 Workflow in 1 Line</h3>
+      <pre>python3 cli/freeredirect_cli.py workflow workflows/a1-angela-to-lexxxilow-stealth-redirect.json</pre>
+    </section>
+
+    <section class="card" id="dmarc">
+      <h2>3. 🛡️ The Club Bouncer Table: What Happens With DMARC?</h2>
+      <p>Receiving servers look up <span class="term" data-term="dns">DNS</span> <span class="term" data-term="txt">TXT records</span> for <span class="term" data-term="spf">SPF</span>, <span class="term" data-term="dkim">DKIM</span>, and <span class="term" data-term="dmarc">DMARC</span>:</p>
+      <table>
+        <thead><tr><th><code>example.org</code> DMARC</th><th>Bouncer Mood</th><th>Result for Angela → Lexxxi</th></tr></thead>
+        <tbody>
+          <tr><td><strong>OFF (no <code>_dmarc</code> record)</strong></td><td>On vacation 🏖️</td><td><strong>Passes cleanly!</strong> Only <code>angela.white@example.org</code> shown.</td></tr>
+          <tr><td><code>p=none</code></td><td>Writes a note, opens velvet rope</td><td>Usually delivered (check Spam if SPF also fails).</td></tr>
+          <tr><td><code>p=quarantine</code></td><td>Side-eyes you hard</td><td>Lands in Spam unless signed with aligned DKIM.</td></tr>
+          <tr><td><code>p=reject</code></td><td>Bricks the door shut</td><td>Blocked unless you use Preset <strong>A2</strong> (aligned DKIM key for <code>example.org</code>) or <code>example.org</code>'s SMTP.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card" id="mac">
+      <h2>4. 🍎 One-Click macOS Install + All 10 Premade Workflows</h2>
+      <ol>
+        <li>Double-click <strong><code>Install FreeRedirect (macOS).command</code></strong> (if macOS warns about an unidentified developer, right-click → <em>Open</em> → <em>Open</em>).</li>
+        <li>Quit &amp; reopen Thunderbird (<code>Cmd + Q</code>).</li>
+        <li>Right-click any email → <strong>FreeRedirect</strong>. Click the glossary cards on the right anytime you spot a dashed word!</li>
+      </ol>
+      <p>Prefer AI automation? Point Claude Desktop, Cursor, Antigravity, Gemini, or local Ollama at <code>cli/freeredirect_mcp.py</code> for all <strong>29 zero-dependency <span class="term" data-term="mcp">MCP</span> tools</strong> and <strong>10 <span class="term" data-term="workflow">durable workflows</span></strong>.</p>
+    </section>
+  </article>
+
+  <aside class="glossary" aria-label="Side Glossary Add-On">
+    <h2>📖 Side-Glossary Add-On</h2>
+    <input id="gSearch" type="search" placeholder="Search any tech term...">
+    <div id="gList"></div>
+  </aside>
+</div>
+
+<script>
+const TERMS = [
+  ["envelope", "Envelope (MAIL FROM / RCPT TO)", "The hidden wrapper shouted between mail servers during delivery — tossed away once the letter lands inside the inbox."],
+  ["smtp", "SMTP", "Simple Mail Transfer Protocol — the delivery truck that moves email between mail servers (ports 25, 587, 465)."],
+  ["rfc5322", "RFC 5322", "The classic internet rulebook saying: headers at the top, one blank line, body underneath, CRLF line endings."],
+  ["headers", "Headers", "The 'Label: value' lines at the top of an email (From, To, Date, Subject, Message-ID). Apps hide most of them by default."],
+  ["resent", "Resent-* Block", "Snitch headers (Resent-From, Resent-Date, Resent-To) that tattle on who redirected an email. Uncheck 'Include Resent-* block' to nuke them!"],
+  ["received", "Received: Hops", "Passport stamps every mail server slaps on the top of an email. Stripping old ones removes prior server trails from the letter."],
+  ["dns", "DNS (Internet Phonebook)", "Public lookup system mapping names like example.org to IP addresses, mail servers (MX), and security rules (TXT)."],
+  ["txt", "TXT Record", "A tiny plain-text note published in DNS. SPF, DKIM, and DMARC are all just TXT records!"],
+  ["spf", "SPF (Guest List)", "Lists which IP addresses are allowed to send email for a domain in the SMTP envelope."],
+  ["dkim", "DKIM (Wax Seal)", "A math-locked cryptographic signature proving a message came from a domain and wasn't tampered with. FreeRedirect supports Ed25519 & RSA."],
+  ["dmarc", "DMARC (Club Bouncer)", "Policy telling receiving servers what to do if SPF/DKIM don't align with From:. No _dmarc record = Bouncer is on vacation!"],
+  ["mime", "MIME", "The bento-box wrapper letting one email carry plain text, HTML, PDFs, and inline images together."],
+  ["base64", "Base64 / Quoted-Printable", "Safe-character encodings so attachments and special symbols (like —) survive old 7-bit mail servers."],
+  ["exif", "EXIF & Canaries", "Hidden camera GPS/model tags on photos and invisible tracking pixels/Unicode watermarks inside emails."],
+  ["tnef", "TNEF (winmail.dat)", "Microsoft Outlook's proprietary attachment burrito — FreeRedirect unpacks it in pure JS."],
+  ["xpi", "XPI File", "Literally just a .zip archive renamed to .xpi so Thunderbird installs it as an extension."],
+  ["mcp", "MCP Server", "Model Context Protocol — universal USB plug letting AI assistants call FreeRedirect's 29 local tools."],
+  ["workflow", "Durable Workflow", "A step-by-step recipe with automatic retries, JSON checkpoints, and optional pause-for-approval gates."]
+];
+const gList = document.getElementById("gList");
+function renderGlossary(q = "") {
+  const needle = q.trim().toLowerCase();
+  gList.innerHTML = TERMS.filter(([k, t, d]) => !needle || k.includes(needle) || t.toLowerCase().includes(needle) || d.toLowerCase().includes(needle))
+    .map(([k, t, d]) => `<div class="g-item" id="g-${k}"><strong>${t}</strong>${d}</div>`).join("");
+}
+renderGlossary();
+document.getElementById("gSearch").addEventListener("input", (e) => renderGlossary(e.target.value));
+document.querySelectorAll(".term").forEach(el => {
+  el.addEventListener("click", () => {
+    renderGlossary("");
+    document.getElementById("gSearch").value = "";
+    const card = document.getElementById("g-" + el.dataset.term);
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.classList.remove("pulse"); void card.offsetWidth; card.classList.add("pulse");
+      setTimeout(() => card.classList.remove("pulse"), 1800);
+    }
+  });
+});
+document.querySelectorAll(".tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const v = btn.dataset.view;
+    document.getElementById("diffBefore").hidden = (v === "after");
+    document.getElementById("diffAfter").hidden = (v === "before");
+  });
+});
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+});
+</script>
+</body>
+</html>

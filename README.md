@@ -48,6 +48,10 @@ For the complete module-by-module inventory, monolith section maps, test coverag
 | **[`docs/DNS_STUDIO.md`](docs/DNS_STUDIO.md)** | Custom TCP/53 & DoT/853 & DoH, propagation diff, FCrDNS/DNSBL, SPF flattener/evaluator, DMARCbis (RFC 9989) simulator & RUA `.xml.gz`, DKIM audit/rotation, DANE TLSA, live publisher |
 | **[`docs/PRINTER_FAX_MICROSOFT.md`](docs/PRINTER_FAX_MICROSOFT.md)** | Full IPP/IPPS lifecycle, JetDirect 9100 PJL/PCL5/PS/ZPL II, LPR 515, eSCL/AirScan scanners, Email-to-Print/Fax/T.37/HylaFAX/SRFax/InterFAX, legacy codecs, LAN MFP SMTP Bridge, Microsoft Graph, M365 HVE, Azure ACS, `winmail.dat` TNEF unpacker |
 | **[`docs/SECURITY_AND_FREEDOM.md`](docs/SECURITY_AND_FREEDOM.md)** | Freedom Matrix (F1–F10), Expert Mode, Vault (PBKDF2-SHA256 600k + AES-256-GCM), Worker hook sandbox, SHA-256 hash-chained audit log, CI gates |
+| **[`docs/EXPLAINER_FOR_HUMANS.md`](docs/EXPLAINER_FOR_HUMANS.md)** / **[`docs/explainer.html`](docs/explainer.html)** | Zero-jargon beginner explainer with interactive sticky **Side-Glossary Add-On** cards & A1 Angela → Lexi → Madeline → Lexxxi walkthrough |
+| **[`guides/hyperframes-a1-guide/watch.html`](guides/hyperframes-a1-guide/watch.html)** | Cute animated **HyperFrames** A1 user guide video with real live screenshots of FreeRedirect 5.0 being clicked |
+| **[`workflows/README.md`](workflows/README.md)** | **10 built-in workflow presets** + 6 ready-to-run JSON workflows (headlined by A1 `stealth-no-dmarc-redirect`) |
+| **`Install FreeRedirect (macOS).command`** | Double-click **one-click macOS installer** (`scripts/install_mac.sh` — clears quarantine, installs into TB profiles, optional CLI/MCP host) |
 | **[`CHANGELOG.md`](CHANGELOG.md)** | Release history from `3.5.1` through `5.0.0 "Sovereign"` |
 | **[`cli/README.md`](cli/README.md)** | Zero-dep MCP server (`freeredirect_mcp.py`, persistent NDJSON worker), Node bridge, native messaging daemon (`freeredirect_host.py`), and unified CLI (`freeredirect_cli.py`) |
 

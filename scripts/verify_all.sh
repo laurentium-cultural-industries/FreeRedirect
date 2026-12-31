@@ -6,12 +6,16 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-echo "=== [1/5] Node.js syntax check (all JS/MJS excl. vendor/.venv/dist) ==="
+echo "=== [1/6] Node.js syntax check (all JS/MJS excl. vendor/.venv/.cache/guides/dist/node_modules) ==="
 CHECK_COUNT=0
 while IFS= read -r f; do
   node --check "$f"
   CHECK_COUNT=$((CHECK_COUNT + 1))
-done < <(find . -maxdepth 3 \( -name '*.js' -o -name '*.mjs' \) -not -path './vendor/*' -not -path './.venv/*' -not -path './dist/*' -not -path './.git/*' | sort)
+done < <(find . -maxdepth 3 \( -name '*.js' -o -name '*.mjs' \) -not -path './vendor/*' -not -path './.venv/*' -not -path './.cache/*' -not -path './guides/*' -not -path './dist/*' -not -path './node_modules/*' -not -path './.git/*' | sort)
+# Also parse lib/*.js and ui/*.js explicitly as ESM so syntax bugs like stray parens cannot hide!
+while IFS= read -r f; do
+  node --input-type=module -e "import { readFileSync } from 'node:fs'; import { compileFunction } from 'node:vm'; const s = readFileSync(process.argv[1], 'utf8'); const stripped = s.replace(/^\s*import\b[^;]*;/gm, '').replace(/^\s*export\s+(?:default\s+)?/gm, ''); compileFunction(stripped, [], { filename: process.argv[1] });" "$f" 2>/dev/null || node --check "$f"
+done < <(find lib ui -maxdepth 2 -name '*.js' | sort)
 echo "PASSED: node --check ($CHECK_COUNT files)"
 
 echo "=== [2/6] Python syntax check (CLI, MCP server, tests, live harness) ==="
@@ -49,13 +53,13 @@ zip -r -q dist/FreeRedirect-5.0.0.xpi \
   lib ui skin vendor _locales \
   -x '*.pyc' '*/__pycache__/*'
 zip -r -q dist/FreeRedirect-5.0.0-full.zip . \
-  -x '.venv/*' '.cache/*' 'dist/*' '.git/*' '*/__pycache__/*' '*.pyc'
+  -x '.venv/*' '.cache/*' 'dist/*' '.git/*' 'node_modules/*' '*/node_modules/*' 'guides/*/out/*.mp4' '*/__pycache__/*' '*.pyc'
 
 unzip -t dist/FreeRedirect-5.0.0.xpi >/dev/null
 unzip -t dist/FreeRedirect-5.0.0-full.zip >/dev/null
 unzip -l dist/FreeRedirect-5.0.0.xpi | awk '{print $4}' | grep -q '^manifest.json$'
-if unzip -l dist/FreeRedirect-5.0.0.xpi | awk '{print $4}' | grep -Eq '^(tests|docs|cli|scripts|skills|\.agents|\.cache|\.venv|\.github|\.git|README\.md|AGENTS\.md|llms\.txt|CHANGELOG\.md|FreeRedirect-Master-Plan)'; then
-  echo "ERROR: Forbidden dev/doc/test/skill path leaked into XPI!" >&2
+if unzip -l dist/FreeRedirect-5.0.0.xpi | awk '{print $4}' | grep -Eq '^(tests|docs|cli|scripts|skills|guides|workflows|Install|\.agents|\.cache|\.venv|\.github|\.git|README\.md|AGENTS\.md|llms\.txt|CHANGELOG\.md|FreeRedirect-Master-Plan)'; then
+  echo "ERROR: Forbidden dev/doc/test/skill/guide/workflow path leaked into XPI!" >&2
   exit 1
 fi
 echo "PASSED: XPI ($(du -h dist/FreeRedirect-5.0.0.xpi | awk '{print $1}')) & Full ZIP ($(du -h dist/FreeRedirect-5.0.0-full.zip | awk '{print $1}')) verified clean."

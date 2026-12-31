@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watch: FreeRedirect 5.0 A1 Stealth Redirect Guide (HyperFrames)</title>
+<style>
+  body { margin: 0; font-family: ui-rounded, "Nunito", system-ui, sans-serif; background: #171224; color: #f8f2ff; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+  h1 { margin: 0 0 .35rem; color: #ff77aa; }
+  p { color: #d8cceb; margin-top: 0; }
+  video { width: 100%; border-radius: 18px; border: 3px solid #5ef2c8; background: #0e0a15; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+  .chapters { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1.2rem 0; }
+  button, a.btn {
+    border: 2px solid #5b4de0; background: #241b36; color: #fff; text-decoration: none;
+    padding: .5rem .95rem; border-radius: 999px; font-weight: 700; cursor: pointer; font-size: .92rem;
+  }
+  button:hover, a.btn:hover { background: #5b4de0; }
+  a.btn.alt { border-color: #5ef2c8; color: #5ef2c8; }
+  a.btn.alt:hover { background: #5ef2c8; color: #12211e; }
+  .note { background: #241b36; border-radius: 14px; padding: 1rem 1.2rem; border-left: 4px solid #ffd166; margin-top: 1.2rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎬 FreeRedirect 5.0 — Cute A1 Stealth Redirect Video Guide</h1>
+  <p>Rendered deterministically with <strong>HyperFrames 0.10.84</strong> using <strong>real live screenshots</strong> of FreeRedirect 5.0 being clicked (Angela White → Lexi Laurent → Madeline Marlowe → Lexxxi Low, DMARC off).</p>
+  <video id="vid" controls playsinline poster="assets/screens/01_loaded_workbench.png">
+    <source src="out/a1-stealth-redirect-guide.mp4" type="video/mp4">
+  </video>
+  <div class="chapters">
+    <button onclick="jump(0)">1. Cast &amp; DMARC Vacation (0:00)</button>
+    <button onclick="jump(7)">2. Target &amp; Kill Resent-* (0:07)</button>
+    <button onclick="jump(14)">3. Swap To &amp; Date (0:14)</button>
+    <button onclick="jump(21)">4. Edit Body (0:21)</button>
+    <button onclick="jump(28)">5. Scrub All Traces (0:28)</button>
+    <button onclick="jump(35)">6. Wire Diff Proof (0:35)</button>
+    <button onclick="jump(42)">7. Lexxxi's Inbox (0:42)</button>
+    <a class="btn alt" href="../../docs/explainer.html">📖 Open Full Explainer + Side Glossary</a>
+  </div>
+  <div class="note">
+    <strong>Run this exact workflow from Terminal:</strong><br>
+    <code>python3 cli/freeredirect_cli.py workflow workflows/a1-angela-to-lexxxilow-stealth-redirect.json</code>
+  </div>
+</div>
+<script>
+const v = document.getElementById("vid");
+function jump(sec) { v.currentTime = sec; v.play(); }
+</script>
+</body>
+</html>

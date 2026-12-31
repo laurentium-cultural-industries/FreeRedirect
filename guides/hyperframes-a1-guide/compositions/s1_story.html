@@ -1,0 +1,77 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", "Outfit", sans-serif; color: #fff8fc; background: radial-gradient(circle at 20% 25%, #3c225c 0%, #191326 60%, #102430 100%); }
+    .s1-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 100px; }
+    .s1-kicker { font-family: "JetBrains Mono", monospace; font-size: 24px; letter-spacing: 0.12em; color: #5ef2c8; background: rgba(94,242,200,0.14); border: 2px solid #5ef2c8; padding: 10px 24px; border-radius: 999px; margin-bottom: 24px; }
+    .s1-title { font-family: "Outfit", sans-serif; font-size: 74px; font-weight: 800; text-align: center; line-height: 1.08; margin-bottom: 18px; }
+    .s1-title span { color: #ff77aa; }
+    .s1-sub { font-size: 32px; color: #dfd4ef; margin-bottom: 50px; text-align: center; }
+    .s1-cast { display: flex; align-items: center; gap: 22px; }
+    .s1-card { width: 360px; background: rgba(255,255,255,0.09); border: 2px solid rgba(255,255,255,0.22); border-radius: 26px; padding: 28px 24px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
+    .s1-card.pink { border-color: #ff77aa; }
+    .s1-card.mint { border-color: #5ef2c8; }
+    .s1-card.gold { border-color: #ffd166; }
+    .s1-emoji { font-size: 56px; margin-bottom: 10px; }
+    .s1-name { font-family: "Outfit", sans-serif; font-size: 30px; font-weight: 800; margin-bottom: 6px; }
+    .s1-email { font-family: "JetBrains Mono", monospace; font-size: 18px; color: #9de8ff; margin-bottom: 10px; word-break: break-all; }
+    .s1-role { font-size: 20px; color: #eadff8; line-height: 1.3; }
+    .s1-arrow { font-size: 46px; color: #ffd166; font-weight: 800; }
+    .s1-glossary { position: absolute; bottom: 54px; background: #fff3c4; color: #2b1d04; border-radius: 18px; padding: 14px 28px; font-size: 24px; font-weight: 700; box-shadow: 0 12px 30px rgba(0,0,0,0.35); }
+  </style>
+  <div id="root" data-composition-id="s1_story" data-width="1920" data-height="1080">
+    <div id="s1_box" class="clip" data-start="0" data-duration="7" data-track-index="0" style="position:absolute;inset:0;">
+      <div class="s1-wrap">
+        <div id="s1_kicker" class="s1-kicker">FREEREDIRECT 5.0 · A1 FLAGSHIP GUIDE</div>
+        <h1 id="s1_title" class="s1-title">The <span>Stealth Redirect</span> Party Trick</h1>
+        <p id="s1_sub" class="s1-sub">DMARC is OFF on <strong>example.org</strong> — watch every trace vanish!</p>
+        <div class="s1-cast">
+          <div id="s1_c1" class="s1-card pink">
+            <div class="s1-emoji">💌</div>
+            <div class="s1-name">Angela White</div>
+            <div class="s1-email">angela.white@example.org</div>
+            <div class="s1-role">Dec 30 · 12:30 PM<br>DMARC = OFF</div>
+          </div>
+          <div id="s1_a1" class="s1-arrow">→</div>
+          <div id="s1_c2" class="s1-card">
+            <div class="s1-emoji">📥</div>
+            <div class="s1-name">Lexi Laurent</div>
+            <div class="s1-email">lexi.laurent@fake.domain</div>
+            <div class="s1-role">Gets the original<br>Dec 30 email</div>
+          </div>
+          <div id="s1_a2" class="s1-arrow">→</div>
+          <div id="s1_c3" class="s1-card gold">
+            <div class="s1-emoji">🪄</div>
+            <div class="s1-name">Madeline Marlowe</div>
+            <div class="s1-email">madeline.marlowe@fake.domain</div>
+            <div class="s1-role">Edits body + Date<br>Nukes Resent-*</div>
+          </div>
+          <div id="s1_a3" class="s1-arrow">→</div>
+          <div id="s1_c4" class="s1-card mint">
+            <div class="s1-emoji">🎉</div>
+            <div class="s1-name">Lexxxi Low</div>
+            <div class="s1-email">lexxxilow@onlyfriends.xxx</div>
+            <div class="s1-role">Sees ONLY Angela<br>&amp; Dec 31 note!</div>
+          </div>
+        </div>
+        <div id="s1_gloss" class="s1-glossary">SIDE GLOSSARY: DMARC = The Club Bouncer (Currently on Vacation in Cancun!)</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s1_kicker", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.15);
+    tl.fromTo("#s1_title", { opacity: 0, y: 24, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "back.out(1.4)" }, 0.35);
+    tl.fromTo("#s1_sub", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 0.65);
+    tl.fromTo("#s1_c1", { opacity: 0, y: 36, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.5)" }, 1.1);
+    tl.fromTo("#s1_a1", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.25 }, 1.5);
+    tl.fromTo("#s1_c2", { opacity: 0, y: 36, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.5)" }, 1.7);
+    tl.fromTo("#s1_a2", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.25 }, 2.1);
+    tl.fromTo("#s1_c3", { opacity: 0, y: 36, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.5)" }, 2.3);
+    tl.fromTo("#s1_a3", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.25 }, 2.7);
+    tl.fromTo("#s1_c4", { opacity: 0, y: 36, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.5)" }, 2.9);
+    tl.fromTo("#s1_gloss", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.5)" }, 3.8);
+    tl.to("#s1_gloss", { scale: 1.03, duration: 0.4, ease: "sine.inOut" }, 5.0);
+    tl.to("#s1_gloss", { scale: 1, duration: 0.4, ease: "sine.inOut" }, 5.4);
+    window.__timelines["s1_story"] = tl;
+  </script>
+</template>

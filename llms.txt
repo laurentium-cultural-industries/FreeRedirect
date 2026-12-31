@@ -18,7 +18,11 @@
 - [docs/references/email-standards-rfcs.md](docs/references/email-standards-rfcs.md): Dec 2026 RFC matrix (RFC 5322/5321/6376/8463/8617/9989/9580/5652/8620/8010/1179/3192/T.37/eSCL/DKIM2 draft-12)
 
 ## Agentic, Workflow, CLI & Verification Entrypoints
-- [lib/workflow.js](lib/workflow.js): Pure-ESM durable workflow engine (checkpoints, retries, exponential backoff, pause/resume gates, 4 presets)
+- [lib/workflow.js](lib/workflow.js): Pure-ESM durable workflow engine (checkpoints, retries, exponential backoff, pause/resume gates, 10 built-in presets)
+- [workflows/README.md](workflows/README.md): 6 ready-to-run JSON workflows (headlined by A1 `stealth-no-dmarc-redirect`)
+- [docs/EXPLAINER_FOR_HUMANS.md](docs/EXPLAINER_FOR_HUMANS.md) & [docs/explainer.html](docs/explainer.html): Zero-jargon beginner explainer with interactive side-glossary add-on cards
+- [guides/hyperframes-a1-guide/watch.html](guides/hyperframes-a1-guide/watch.html): HyperFrames 0.10.84 cute A1 video guide with real captured FreeRedirect 5.0 UI screenshots
+- [scripts/install_mac.sh](scripts/install_mac.sh) & `Install FreeRedirect (macOS).command`: One-click macOS installer
 - [lib/agent.js](lib/agent.js): 17 pure-ESM tools (`AGENT_TOOLS`), `exportToolSchemas(mcp|openai|anthropic|gemini)`, `executeAgentTool()`, and BYO-LLM `runAgentLoop()` (`maxSteps: 0` → 100)
 - [cli/freeredirect_mcp.py](cli/freeredirect_mcp.py): Zero-dependency stdio MCP server with persistent NDJSON Node worker (29 tools, 10 resources, 5 prompts)
 - [cli/freeredirect_agent_bridge.mjs](cli/freeredirect_agent_bridge.mjs): Zero-dependency Node.js headless tool, persistent `serve` worker & ReAct runner

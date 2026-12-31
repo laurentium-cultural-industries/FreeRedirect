@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"title","type":"string","label":"Title","default":"FreeRedirect 5.0 Stealth Redirect"},{"id":"accent","type":"color","label":"Accent","default":"#ff5c93"},{"id":"originEmail","type":"string","label":"Origin","default":"angela.white@example.org"},{"id":"targetEmail","type":"string","label":"Target","default":"lexxxilow@onlyfriends.xxx"}]'>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080" />
+  <title>FreeRedirect 5.0 — A1 Stealth Redirect Cute Guide</title>
+  <script src="assets/gsap.min.js"></script>
+  <style>
+    :root { --bg: #171224; --accent: #ff5c93; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); font-family: "Nunito", "Outfit", sans-serif; }
+    #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+    #bg-fill { position: absolute; inset: 0; background: radial-gradient(circle at 18% 20%, #2f1f4d 0%, #171224 55%, #0e1a28 100%); z-index: 0; }
+    .scene-host { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 10; }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-start="0" data-duration="48" data-width="1920" data-height="1080">
+    <div id="bg-fill"></div>
+
+    <!-- 7 Modular Scene Sub-Compositions (Lane 1) -->
+    <div id="s1_story" class="scene-host clip" data-composition-id="s1_story" data-composition-src="compositions/s1_story.html" data-start="0" data-duration="7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="s2_recipient" class="scene-host clip" data-composition-id="s2_recipient" data-composition-src="compositions/s2_recipient.html" data-start="7" data-duration="7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="s3_headers" class="scene-host clip" data-composition-id="s3_headers" data-composition-src="compositions/s3_headers.html" data-start="14" data-duration="7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="s4_body" class="scene-host clip" data-composition-id="s4_body" data-composition-src="compositions/s4_body.html" data-start="21" data-duration="7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="s5_scrub" class="scene-host clip" data-composition-id="s5_scrub" data-composition-src="compositions/s5_scrub.html" data-start="28" data-duration="7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="s6_diff" class="scene-host clip" data-composition-id="s6_diff" data-composition-src="compositions/s6_diff.html" data-start="35" data-duration="7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    <div id="s7_finale" class="scene-host clip" data-composition-id="s7_finale" data-composition-src="compositions/s7_finale.html" data-start="42" data-duration="6" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+
+    <!-- Cute Deterministic Audio Bed & Click/Sparkle SFX (Lanes 2 & 3) -->
+    <audio id="aud_bg" class="clip" src="assets/audio/bg_bed.wav" data-start="0" data-duration="48" data-track-index="2" data-volume="0.85"></audio>
+    <audio id="aud_c1" class="clip" src="assets/audio/click_pop.wav" data-start="8.6" data-duration="0.14" data-track-index="3" data-volume="0.9"></audio>
+    <audio id="aud_c2" class="clip" src="assets/audio/click_pop.wav" data-start="11.0" data-duration="0.14" data-track-index="3" data-volume="0.9"></audio>
+    <audio id="aud_c3" class="clip" src="assets/audio/click_pop.wav" data-start="15.8" data-duration="0.14" data-track-index="3" data-volume="0.9"></audio>
+    <audio id="aud_c4" class="clip" src="assets/audio/click_pop.wav" data-start="22.8" data-duration="0.14" data-track-index="3" data-volume="0.9"></audio>
+    <audio id="aud_c5" class="clip" src="assets/audio/click_pop.wav" data-start="29.8" data-duration="0.14" data-track-index="3" data-volume="0.9"></audio>
+    <audio id="aud_c6" class="clip" src="assets/audio/click_pop.wav" data-start="36.5" data-duration="0.14" data-track-index="3" data-volume="0.9"></audio>
+    <audio id="aud_sp1" class="clip" src="assets/audio/sparkle.wav" data-start="42.4" data-duration="0.68" data-track-index="3" data-volume="0.9"></audio>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    const mainTl = gsap.timeline({ paused: true });
+    window.__timelines["main"] = mainTl;
+    mainTl.seek(0);
+  </script>
+</body>
+</html>

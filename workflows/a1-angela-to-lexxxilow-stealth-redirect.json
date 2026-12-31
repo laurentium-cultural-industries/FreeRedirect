@@ -1,0 +1,12 @@
+{
+  "action": "run",
+  "preset": "stealth-no-dmarc-redirect",
+  "initialRawEmail": "Return-Path: <angela.white@example.org>\r\nDelivered-To: lexi.laurent@fake.domain\r\nReceived: from mx.example.org (mx.example.org [203.0.113.42])\r\n\tby mail.fake.domain (Postfix) with ESMTPS id 9F4A12B01C\r\n\tfor <lexi.laurent@fake.domain>; Wed, 30 Dec 2026 12:30:02 -0500\r\nFrom: Angela White <angela.white@example.org>\r\nTo: Lexi Laurent <lexi.laurent@fake.domain>\r\nSubject: Secret Brunch Plans & VIP Pass\r\nDate: Wed, 30 Dec 2026 12:30:00 -0500\r\nMessage-ID: <dec30-brunch-2026@example.org>\r\nMIME-Version: 1.0\r\nX-Mailer: Apple Mail (2.3774.200.91)\r\nX-Original-To: lexi.laurent@fake.domain\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: 8bit\r\n\r\nHey Lexi!\r\n\r\nQuick note from Dec 30th at 12:30 PM: meet me at the rooftop terrace tomorrow around noon.\r\n\r\nxo,\r\nAngela\r\n",
+  "params": {
+    "to": "lexxxilow@onlyfriends.xxx",
+    "date": "Thu, 31 Dec 2026 14:00:00 -0500",
+    "newBodyText": "Hey Lexxxi!\n\nMeet me at the penthouse lounge today at 4:00 PM — VIP pass is waiting under your name.\n\nxo,\nAngela",
+    "messageIdDomain": "example.org",
+    "pauseForApproval": false
+  }
+}

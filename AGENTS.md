@@ -80,3 +80,7 @@ bash scripts/install_git_hooks.sh
 - DNS Studio spec: [`docs/DNS_STUDIO.md`](docs/DNS_STUDIO.md)
 - Printers, Fax & Microsoft 365: [`docs/PRINTER_FAX_MICROSOFT.md`](docs/PRINTER_FAX_MICROSOFT.md)
 - Security & Freedom Charter: [`docs/SECURITY_AND_FREEDOM.md`](docs/SECURITY_AND_FREEDOM.md)
+- Zero-Jargon Explainer + Side Glossary: [`docs/EXPLAINER_FOR_HUMANS.md`](docs/EXPLAINER_FOR_HUMANS.md) / [`docs/explainer.html`](docs/explainer.html)
+- 10 Premade Workflows (incl. A1 `stealth-no-dmarc-redirect`): [`workflows/README.md`](workflows/README.md)
+- Cute HyperFrames A1 Video Guide: [`guides/hyperframes-a1-guide/watch.html`](guides/hyperframes-a1-guide/watch.html)
+- macOS One-Click Installer: `Install FreeRedirect (macOS).command` / [`scripts/install_mac.sh`](scripts/install_mac.sh)

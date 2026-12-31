@@ -1,0 +1,10 @@
+{
+  "action": "run",
+  "preset": "batch-mail-merge-preflight",
+  "initialRawEmail": "From: Angela White <angela.white@example.org>\r\nTo: guest@onlyfriends.xxx\r\nSubject: VIP Invite for {{name}}\r\nDate: Thu, 31 Dec 2026 14:00:00 -0500\r\n\r\nHi {{name}}, your pass code is {{code}}.\r\n",
+  "params": {
+    "templateEmail": "From: Angela White <angela.white@example.org>\r\nTo: {{email}}\r\nSubject: VIP Invite for {{name}}\r\nDate: Thu, 31 Dec 2026 14:00:00 -0500\r\n\r\nHi {{name}}, your pass code is {{code}}.\r\n",
+    "mergeData": "name,email,code\nLexxxi,lexxxilow@onlyfriends.xxx,VIP-001\nLexi,lexi.laurent@fake.domain,VIP-002\nMadeline,madeline.marlowe@fake.domain,VIP-003",
+    "limit": 0
+  }
+}

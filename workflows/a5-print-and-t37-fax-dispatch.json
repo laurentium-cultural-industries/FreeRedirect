@@ -1,0 +1,12 @@
+{
+  "action": "run",
+  "preset": "print-or-fax-package",
+  "initialRawEmail": "From: Angela White <angela.white@example.org>\r\nTo: Print Room <desk@example.org>\r\nSubject: VIP Event Schedule\r\nDate: Thu, 31 Dec 2026 14:00:00 -0500\r\n\r\nVIP pass guest list ready for printing/faxing.\r\n",
+  "params": {
+    "mode": "t37-fax",
+    "subject": "VIP Event Schedule",
+    "faxNumber": "+15551234567",
+    "customDomain": "ifx.example.org",
+    "coverToName": "Front Desk"
+  }
+}

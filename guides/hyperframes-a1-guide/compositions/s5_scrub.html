@@ -1,0 +1,36 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", "Outfit", sans-serif; color: #fff; background: linear-gradient(145deg, #2b1535 0%, #141c2f 100%); }
+    .s5-hdr { position: absolute; top: 32px; left: 72px; right: 72px; display: flex; align-items: center; justify-content: space-between; }
+    .s5-pill { background: #e04f7f; color: #fff; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 28px; padding: 10px 26px; border-radius: 999px; }
+    .s5-cap { font-size: 28px; font-weight: 700; color: #f8ecf5; }
+    .s5-frame { position: absolute; left: 72px; top: 112px; width: 1776px; height: 860px; border-radius: 22px; overflow: hidden; border: 3px solid rgba(255,255,255,0.22); box-shadow: 0 24px 60px rgba(0,0,0,0.45); background: #fff; }
+    .s5-frame img { position: absolute; left: 0; top: 0; width: 1776px; height: 999px; object-fit: cover; object-position: top left; }
+    .s5-ring { position: absolute; border: 5px solid #ff5c93; border-radius: 16px; z-index: 30; box-shadow: 0 0 0 8px rgba(255,92,147,0.28); }
+    .s5-sticker { position: absolute; right: 98px; bottom: 72px; background: #fff3c4; color: #2a1802; border-radius: 20px; padding: 16px 26px; font-size: 24px; font-weight: 800; z-index: 50; box-shadow: 0 14px 35px rgba(0,0,0,0.4); border: 3px solid #fff; }
+  </style>
+  <div id="root" data-composition-id="s5_scrub" data-width="1920" data-height="1080">
+    <div id="s5_box" class="clip" data-start="0" data-duration="7" data-track-index="0" data-layout-allow-overflow style="position:absolute;inset:0;">
+      <div class="s5-hdr">
+        <div id="s5_pill" class="s5-pill">STEP 4 · SCRUB ALL TRACES</div>
+        <div id="s5_cap" class="s5-cap">Tab 3: Strip <code>Received:</code>, <code>X-Mailer</code>, Canaries &amp; Regen <code>Message-ID</code>!</div>
+      </div>
+      <div class="s5-frame">
+        <img id="s5_img" src="assets/screens/05_tab3_scrub.png" alt="Tab 3 Forensic Scrubber" />
+        <div id="s5_ring" class="s5-ring" style="left:16px;top:592px;width:1730px;height:78px;"></div>
+      </div>
+      <div id="s5_sticker" class="s5-sticker">SIDE GLOSSARY: Received: = Post Office Passport Stamps (WIPED!)</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s5_pill", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4, ease: "back.out(1.6)" }, 0.1);
+    tl.fromTo("#s5_cap", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4 }, 0.25);
+    tl.fromTo("#s5_img", { scale: 1.03 }, { scale: 1, duration: 1.2, ease: "power2.out" }, 0);
+    tl.fromTo("#s5_ring", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.5)" }, 1.6);
+    tl.to("#s5_ring", { scale: 1.01, duration: 0.45, ease: "sine.inOut" }, 3.0);
+    tl.to("#s5_ring", { scale: 1, duration: 0.45, ease: "sine.inOut" }, 3.45);
+    tl.fromTo("#s5_sticker", { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.5)" }, 2.4);
+    window.__timelines["s5_scrub"] = tl;
+  </script>
+</template>

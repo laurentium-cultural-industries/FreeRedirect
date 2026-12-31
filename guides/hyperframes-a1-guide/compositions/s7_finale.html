@@ -1,0 +1,43 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", "Outfit", sans-serif; color: #fff; background: radial-gradient(circle at 80% 25%, #16483e 0%, #191326 60%, #2d183b 100%); }
+    .s7-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 70px 100px; }
+    .s7-title { font-family: "Outfit", sans-serif; font-size: 66px; font-weight: 800; margin-bottom: 28px; text-align: center; }
+    .s7-title span { color: #5ef2c8; }
+    .s7-inbox { width: 1480px; background: #fff; color: #20182b; border-radius: 26px; padding: 36px 46px; box-shadow: 0 28px 70px rgba(0,0,0,0.45); border: 4px solid #5ef2c8; margin-bottom: 34px; }
+    .s7-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; border-bottom: 2px solid #ece3f2; padding-bottom: 16px; margin-bottom: 18px; font-size: 24px; }
+    .s7-from { font-weight: 800; color: #1d152d; }
+    .s7-date { font-family: "JetBrains Mono", monospace; font-size: 20px; color: #5b4de0; font-weight: 700; white-space: nowrap; }
+    .s7-subj { font-family: "Outfit", sans-serif; font-size: 36px; font-weight: 800; color: #e04f7f; margin-bottom: 14px; }
+    .s7-body { font-size: 28px; line-height: 1.5; color: #2d233a; }
+    .s7-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .s7-cli { background: #0e0a15; color: #61f4c7; font-family: "JetBrains Mono", monospace; font-size: 20px; padding: 14px 26px; border-radius: 14px; border: 2px solid #5ef2c8; }
+    .s7-mac { background: #ffd166; color: #2b1d04; font-family: "Outfit", sans-serif; font-size: 22px; font-weight: 800; padding: 14px 26px; border-radius: 14px; }
+  </style>
+  <div id="root" data-composition-id="s7_finale" data-width="1920" data-height="1080">
+    <div id="s7_box" class="clip" data-start="0" data-duration="6" data-track-index="0" style="position:absolute;inset:0;">
+      <div class="s7-wrap">
+        <h1 id="s7_title" class="s7-title">What <span>Lexxxi Low</span> Actually Sees</h1>
+        <div id="s7_inbox" class="s7-inbox">
+          <div class="s7-meta">
+            <div class="s7-from">From: Angela White &lt;angela.white@example.org&gt; · To: lexxxilow@onlyfriends.xxx</div>
+            <div class="s7-date">Thu, 31 Dec 2026 · 2:00 PM</div>
+          </div>
+          <div class="s7-subj">Secret Brunch Plans &amp; VIP Pass</div>
+          <div class="s7-body">Hey Lexxxi! Meet me at the penthouse lounge today at 4:00 PM — VIP pass is waiting under your name. xo, Angela</div>
+        </div>
+        <div id="s7_row" class="s7-row">
+          <div class="s7-cli">python3 cli/freeredirect_cli.py workflow workflows/a1-angela-to-lexxxilow-stealth-redirect.json</div>
+          <div class="s7-mac">1-Click macOS: Install FreeRedirect (macOS).command</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s7_title", { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.5)" }, 0.15);
+    tl.fromTo("#s7_inbox", { opacity: 0, scale: 0.9, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: "back.out(1.4)" }, 0.5);
+    tl.fromTo("#s7_row", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 1.6);
+    window.__timelines["s7_finale"] = tl;
+  </script>
+</template>

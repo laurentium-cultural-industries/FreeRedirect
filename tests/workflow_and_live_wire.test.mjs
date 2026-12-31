@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
 
+import fs from "node:fs";
+import path from "node:path";
 import {
-  createWorkflowRun, runWorkflow, resumeWorkflow, WorkflowFatalError,
+  createWorkflowRun, runWorkflow, resumeWorkflow, WorkflowFatalError, BUILTIN_WORKFLOW_PRESETS,
 } from "../lib/workflow.js";
 import { executeAgentTool } from "../lib/agent.js";
 import { latin1ToBytes, bytesToLatin1 } from "../lib/dkim.js";
@@ -220,5 +222,42 @@ test("End-to-end durable workflow -> Ed25519 DKIM sign -> verify_dkim -> pause/r
     assert.equal(wireVerify.results[0].status, "pass");
   } finally {
     srv.close();
+  }
+});
+
+test("All 10 built-in presets and A1-A6 premade workflow JSONs run cleanly (Angela -> Lexi -> Madeline -> Lexxxi)", async () => {
+  const names = Object.keys(BUILTIN_WORKFLOW_PRESETS);
+  assert.equal(names.length, 10, `Expected 10 presets, got ${names.length}: ${names.join(", ")}`);
+
+  const wfDir = path.resolve(import.meta.dirname, "..", "workflows");
+  const jsonFiles = fs.readdirSync(wfDir).filter(f => f.endsWith(".json")).sort();
+  assert.equal(jsonFiles.length, 6);
+
+  for (const f of jsonFiles) {
+    const spec = JSON.parse(fs.readFileSync(path.join(wfDir, f), "utf8"));
+    const res = await executeAgentTool("run_workflow", spec);
+    assert.equal(res.ok, true, `${f} failed: ${res.error}`);
+    assert.equal(res.status, "completed", `${f} status=${res.status}`);
+
+    if (f.startsWith("a1-")) {
+      const out = res.finalRawEmail;
+      assert.match(out, /^From: Angela White <angela\.white@example\.org>/m);
+      assert.match(out, /^To: lexxxilow@onlyfriends\.xxx/m);
+      assert.match(out, /^Date: Thu, 31 Dec 2026 14:00:00 -0500/m);
+      assert.match(out, /penthouse lounge today at 4:00 PM/);
+      assert.equal(out.includes("rooftop terrace"), false);
+      assert.equal(out.includes("lexi.laurent"), false);
+      assert.equal(out.includes("madeline.marlowe"), false);
+      assert.equal(out.includes("fake.domain"), false);
+      assert.equal(/^Resent-/im.test(out), false);
+      assert.equal(/^Received:/im.test(out), false);
+      assert.equal(/^Delivered-To:/im.test(out), false);
+      assert.equal(/^Return-Path:/im.test(out), false);
+      assert.equal(/^X-Mailer:/im.test(out), false);
+      assert.equal(/^X-Original-To:/im.test(out), false);
+      const lint = res.checkpoint.state.outputs.lint_final;
+      assert.equal(lint.canSend, true);
+      assert.equal(lint.errors.length, 0);
+    }
   }
 });

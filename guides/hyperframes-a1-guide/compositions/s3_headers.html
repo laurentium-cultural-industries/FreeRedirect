@@ -1,0 +1,36 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; font-family: "Nunito", "Outfit", sans-serif; color: #fff; background: linear-gradient(145deg, #161d36 0%, #241537 100%); }
+    .s3-hdr { position: absolute; top: 32px; left: 72px; right: 72px; display: flex; align-items: center; justify-content: space-between; }
+    .s3-pill { background: #7a66f5; color: #fff; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 28px; padding: 10px 26px; border-radius: 999px; }
+    .s3-cap { font-size: 28px; font-weight: 700; color: #f4eafa; }
+    .s3-frame { position: absolute; left: 72px; top: 112px; width: 1776px; height: 860px; border-radius: 22px; overflow: hidden; border: 3px solid rgba(255,255,255,0.22); box-shadow: 0 24px 60px rgba(0,0,0,0.45); background: #fff; }
+    .s3-frame img { position: absolute; left: 0; top: 0; width: 1776px; height: 999px; object-fit: cover; object-position: top left; }
+    .s3-ring { position: absolute; border: 5px solid #ffd166; border-radius: 14px; z-index: 30; box-shadow: 0 0 0 8px rgba(255,209,102,0.3); }
+    .s3-sticker { position: absolute; right: 98px; bottom: 72px; background: #e8fbf4; color: #0c3b2c; border-radius: 20px; padding: 16px 26px; font-size: 25px; font-weight: 800; z-index: 50; box-shadow: 0 14px 35px rgba(0,0,0,0.4); border: 3px solid #0e9f76; }
+  </style>
+  <div id="root" data-composition-id="s3_headers" data-width="1920" data-height="1080">
+    <div id="s3_box" class="clip" data-start="0" data-duration="7" data-track-index="0" data-layout-allow-overflow style="position:absolute;inset:0;">
+      <div class="s3-hdr">
+        <div id="s3_pill" class="s3-pill">STEP 2 · SWAP TO &amp; DATE</div>
+        <div id="s3_cap" class="s3-cap">Keep <code>From: Angela White</code> · Replace <code>To:</code> &amp; <code>Date:</code> to Dec 31!</div>
+      </div>
+      <div class="s3-frame">
+        <img id="s3_img" src="assets/screens/03_headers_date_to.png" alt="Visible Headers Replace To and Date" />
+        <div id="s3_r1" class="s3-ring" style="left:14px;top:448px;width:1735px;height:40px;"></div>
+        <div id="s3_r2" class="s3-ring" style="left:14px;top:548px;width:1735px;height:40px;border-color:#ff5c93;box-shadow:0 0 0 8px rgba(255,92,147,0.3);"></div>
+      </div>
+      <div id="s3_sticker" class="s3-sticker">Time-Travel Timestamp! SIDE GLOSSARY: Headers = labels at the top of the letter</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s3_pill", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4, ease: "back.out(1.6)" }, 0.1);
+    tl.fromTo("#s3_cap", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4 }, 0.25);
+    tl.fromTo("#s3_img", { scale: 1.03 }, { scale: 1, duration: 1.2, ease: "power2.out" }, 0);
+    tl.fromTo("#s3_r1", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.4)" }, 1.2);
+    tl.fromTo("#s3_r2", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.4)" }, 2.6);
+    tl.fromTo("#s3_sticker", { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.5)" }, 3.4);
+    window.__timelines["s3_headers"] = tl;
+  </script>
+</template>

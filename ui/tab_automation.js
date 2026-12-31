@@ -103,10 +103,11 @@ export function wireAutomationTab(el, ctx) {
       mcp: exportToolSchemas("mcp"),
       openai: exportToolSchemas("openai"),
       anthropic: exportToolSchemas("anthropic"),
+      gemini: exportToolSchemas("gemini"),
     };
     download("FreeRedirect-agent-tools.json", new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
-    el("agentStatus").textContent = "Exported MCP/OpenAI/Anthropic tool schemas.";
-  });
+    el("agentStatus").textContent = "Exported MCP/OpenAI/Anthropic/Gemini tool schemas.";
+  };
 
   // REPL console
   el("replRunBtn").onclick = guard(async () => {
