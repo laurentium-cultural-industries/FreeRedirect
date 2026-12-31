@@ -2,13 +2,13 @@
 
 [![License: GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-blue.svg)](COPYING)
 [![Thunderbird 153 ESR & 162+ Release](https://img.shields.io/badge/Thunderbird-153%20ESR%20%7C%20162%2B%20Release-0a84ff.svg)](#dual-track-compatibility)
+[![MCP Server: 18 Tools](https://img.shields.io/badge/MCP%20Server-18%20Tools%20%7C%20Zero%20Deps-7c3aed.svg)](#agentic--mcp-integration)
 [![Zero Runtime NPM Deps](https://img.shields.io/badge/runtime%20npm%20deps-0-brightgreen.svg)](#architecture)
-[![Node Tests](https://img.shields.io/badge/node%20tests-37%2F37%20passing-brightgreen.svg)](#testing--verification)
-[![dkimpy Cross-Verify](https://img.shields.io/badge/dkimpy%201.1.8-36%2F36%20passing-brightgreen.svg)](#testing--verification)
+[![Local CI](https://img.shields.io/badge/local%20CI-scripts%2Fverify__all.sh-brightgreen.svg)](#testing--local-zero-cost-ci)
 
-**FreeRedirect** is an unrestricted, zero-telemetry, GPL-2.0 mail workbench for **Thunderbird** giving operators byte-exact control over authoring, MIME surgery, forensic scrubbing, DNS/DMARC/SPF/DKIM engineering, cryptography, printers/fax, Microsoft 365 transports, and headless automation.
+**FreeRedirect** is an unrestricted, zero-telemetry, GPL-2.0 mail workbench and **agentic email engineering toolkit** for **Thunderbird** giving humans and AI agents byte-exact control over authoring, MIME surgery, forensic scrubbing, DNS/DMARC/SPF/DKIM engineering, cryptography, printers/fax, Microsoft 365 transports, and headless automation.
 
-> **Core Ethos:** **Byte Sovereignty** (`preview === wire`) · **Warnings, Not Walls** (`Expert Mode` overrides) · **Zero Third-Party Leakage** (native OS DNS, zero telemetry, zero hardcoded DoH/RBL endpoints) · **Dual-Track Resilience** (30 pure ES modules in `lib/` with zero XPCOM/DOM imports).
+> **Core Ethos:** **Byte Sovereignty** (`preview === wire`) · **Warnings, Not Walls** (`Expert Mode` overrides) · **Zero Third-Party Leakage** (native OS DNS, zero telemetry, zero hardcoded DoH/RBL/LLM endpoints) · **Dual-Track Resilience** (31 pure ES modules in `lib/` with zero XPCOM/DOM imports) · **Human-in-the-Loop Agents** (staged drafts & `dry_run: true` defaults).
 
 ---
 
@@ -16,12 +16,15 @@
 
 ```mermaid
 flowchart LR
-  UI["4-Tab Workbench + Options<br/>smr_addresses.* · ui/* (7) · smr_options.*"]
-  LIB["Pure ESM Core — lib/ (30 modules)<br/>Zero XPCOM / Zero DOM / Node-testable"]
+  AGENT["AI Agents & MCP Clients<br/>Claude · Cursor · Antigravity · Ollama<br/>cli/freeredirect_mcp.py (18 tools)"]
+  UI["4-Tab Workbench + Copilot + Options<br/>smr_addresses.* · ui/* (7) · smr_options.*"]
+  LIB["Pure ESM Core — lib/ (31 modules)<br/>Incl. lib/agent.js · Zero XPCOM/DOM"]
   BG["Background Service<br/>Mutex Queue · IDB Store · Cron · CLI Bridge"]
   ESR["TB 153 ESR Track<br/>Experiment API (22 fns)<br/>TCPSocket · SOCKS5/Tor · DNS.sys.mjs<br/>MFP SMTP Bridge · Watch Folder"]
   REL["TB 162+ Release Track<br/>Pure WebExtension HTTPS<br/>JMAP · MS Graph · ACS · SES · Mailgun<br/>IPP/IPPS · Fax APIs · Custom DoH"]
 
+  AGENT --> LIB
+  AGENT --> BG
   UI --> LIB
   UI --> BG
   BG --> LIB
@@ -33,16 +36,45 @@ For the complete module-by-module inventory, sequence diagrams, Experiment API t
 
 ---
 
-## Documentation
+## Documentation & Agent Discoverability
 
 | Guide | Contents |
 | :--- | :--- |
-| **[`docs/CODEBASE_MAP.md`](docs/CODEBASE_MAP.md)** | Full architectural map, Mermaid diagrams, all 30 `lib/` modules, 7 `ui/` controllers, 22 Experiment API functions, storage & IPC schemas |
+| **[`AGENTS.md`](AGENTS.md)** | AI coding/operator agent handbook: architecture, tool recipes, invariants, zero-cost local CI |
+| **[`llms.txt`](llms.txt)** | Concise LLM/agent discovery index with module map and MCP/CLI entry points |
+| **[`skills/freeredirect/SKILL.md`](skills/freeredirect/SKILL.md)** | Portable Agent Skill package (Claude Code, Codex, Cursor, Antigravity) |
+| **[`docs/CODEBASE_MAP.md`](docs/CODEBASE_MAP.md)** | Full architectural map, Mermaid diagrams, all 31 `lib/` modules, 7 `ui/` controllers, 22 Experiment API functions, storage & IPC schemas |
 | **[`docs/DNS_STUDIO.md`](docs/DNS_STUDIO.md)** | Custom TCP/53 & DoT/853 & DoH, propagation diff, FCrDNS/DNSBL, SPF flattener/evaluator, DMARCbis (RFC 9989) simulator & RUA `.xml.gz`, DKIM audit/rotation, DANE TLSA, live publisher |
 | **[`docs/PRINTER_FAX_MICROSOFT.md`](docs/PRINTER_FAX_MICROSOFT.md)** | IPP/IPPS, JetDirect 9100 PJL, LPR 515, Email-to-Print/Fax, LAN MFP SMTP Bridge, Microsoft Graph, M365 HVE, Azure ACS, `winmail.dat` TNEF unpacker |
 | **[`docs/SECURITY_AND_FREEDOM.md`](docs/SECURITY_AND_FREEDOM.md)** | Freedom Matrix (F1–F10), Expert Mode, Vault (PBKDF2-SHA256 600k + AES-256-GCM), Worker hook sandbox, SHA-256 hash-chained audit log, CI gates |
 | **[`CHANGELOG.md`](CHANGELOG.md)** | Release history from `3.5.1` through `5.0.0 "Sovereign"` |
-| **[`cli/README.md`](cli/README.md)** | Native messaging daemon (`freeredirect_host.py`) & shell CLI (`freeredirect_cli.py`) |
+| **[`cli/README.md`](cli/README.md)** | Zero-dep MCP server (`freeredirect_mcp.py`), Node bridge, native messaging daemon (`freeredirect_host.py`), and unified CLI (`freeredirect_cli.py`) |
+
+---
+
+## Agentic & MCP Integration
+
+FreeRedirect ships a **zero-dependency agentic layer** with **zero hardcoded remote LLM endpoints** and **human-in-the-loop safety**:
+
+1. **Stdio MCP Server (`cli/freeredirect_mcp.py`):** Exposes **18 tools** (11 pure-ESM offline email/crypto/DNS/fax/merge tools + 7 live Thunderbird daemon tools with `dry_run: true` defaults), **6 documentation resources**, and **4 workflow prompts** over JSON-RPC 2.0 stdio:
+   ```json
+   {
+     "mcpServers": {
+       "freeredirect": {
+         "command": "python3",
+         "args": ["/path/to/freeredirect/cli/freeredirect_mcp.py"]
+       }
+     }
+   }
+   ```
+2. **In-Workbench BYO-LLM Copilot (Tab 4 → *Agentic Copilot* & `Ctrl+K`):** Point FreeRedirect at local **Ollama** (`http://127.0.0.1:11434/v1/chat/completions`), any OpenAI-compatible server, or Anthropic; runs multi-step tool calls offline and stages modified RFC 5322 drafts for explicit operator review before sending. API keys are redacted automatically in default profile exports (`profiles.js`).
+3. **Headless CLI & Workbench REPL SDK:**
+   ```bash
+   python3 cli/freeredirect_cli.py tools --format mcp
+   python3 cli/freeredirect_cli.py call plan_stealth_redirect '{"from":"a@example.org","to":"b@target.test"}'
+   python3 cli/freeredirect_cli.py mcp
+   ```
+   Inside the Thunderbird workbench DevTools console: `await window.freeredirect.agent.listTools()`, `callTool(name, args)`, and `run({ goal, ... })`.
 
 ---
 
@@ -120,18 +152,24 @@ zip -r dist/FreeRedirect-5.0.0.xpi \
 
 ---
 
-## Testing & Verification
+## Testing & Local Zero-Cost CI
+
+Run the complete verification pipeline locally (syntax checks, Node tests + agent/MCP + Freedom Gates, `dkimpy` Python cross-verification, and XPI hygiene audit — zero GitHub Actions billing required):
 
 ```bash
-# 1. Syntax check all 51 JS/MJS files
-find . -maxdepth 3 \( -name '*.js' -o -name '*.mjs' \) \
-  -not -path './vendor/*' -not -path './.venv/*' -not -path './dist/*' -not -path './.git/*' \
-  -exec node --check {} +
+bash scripts/verify_all.sh
 
-# 2. Node.js unit, integration, contract & Freedom Guarantee gates (37 tests, 0 npm deps)
+# Optional: install as a local git pre-push hook
+bash scripts/install_git_hooks.sh
+```
+
+Or run individual stages directly:
+
+```bash
+# Node.js unit, integration, agent/MCP, contract & Freedom Guarantee gates (0 npm deps)
 node --test tests/*.test.mjs
 
-# 3. Python dkimpy 1.1.8 cross-verification (36 checks: RSA-2048/4096, PKCS#1, Ed25519, 4 canons, dual-sign, ARC)
+# Python dkimpy 1.1.8 cross-verification (36 checks: RSA-2048/4096, PKCS#1, Ed25519, 4 canons, dual-sign, ARC)
 python3 -m pip install dkimpy pynacl authres dnspython
 python3 tests/cross_verify_python.py
 ```

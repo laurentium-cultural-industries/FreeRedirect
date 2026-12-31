@@ -1,0 +1,20 @@
+# FreeRedirect 5.0.0 "Sovereign"
+
+> Unrestricted, GPL-2.0, zero-telemetry Thunderbird mail workbench & headless agentic email engineering toolkit. 31 pure ES modules (`lib/`), zero runtime npm deps, zero hardcoded third-party DNS/LLM/telemetry endpoints, dual-track TB 153 ESR & 162+ Release, plus a zero-dependency stdio MCP server.
+
+## Primary Documentation
+- [README.md](README.md): Overview, architecture, quickstart, compatibility matrix, test commands
+- [AGENTS.md](AGENTS.md): AI agent instructions, MCP config, hard engineering invariants, local CI
+- [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md): Complete module map, Mermaid diagrams, Experiment API (22 fns + 4 events), runtime actions, storage & IndexedDB schemas
+- [docs/DNS_STUDIO.md](docs/DNS_STUDIO.md): Custom RFC 1035/8484 wire DNS, TCP/53 & DoT/853, propagation diff, FCrDNS/DNSBL, SPF flattener/simulator, DMARCbis (RFC 9989) & RUA `.xml.gz`, DKIM audit/rotation, DANE TLSA, live publisher
+- [docs/PRINTER_FAX_MICROSOFT.md](docs/PRINTER_FAX_MICROSOFT.md): IPP/IPPS, JetDirect 9100, LPR 515, Email-to-Print/Fax, LAN MFP SMTP bridge, Microsoft Graph, M365 HVE, Azure ACS, `winmail.dat` TNEF unpacker
+- [docs/SECURITY_AND_FREEDOM.md](docs/SECURITY_AND_FREEDOM.md): Freedom Matrix (F1–F10), Expert Mode, Vault (PBKDF2-SHA256 600k + AES-256-GCM), Worker hook sandbox, SHA-256 hash-chained audit log
+- [CHANGELOG.md](CHANGELOG.md): Release history from 3.5.1 to 5.0.0
+
+## Agentic & CLI Entrypoints
+- [lib/agent.js](lib/agent.js): 11 pure-ESM tools (`AGENT_TOOLS`), `exportToolSchemas(mcp|openai|anthropic)`, `executeAgentTool()`, and BYO-LLM `runAgentLoop()`
+- [cli/freeredirect_mcp.py](cli/freeredirect_mcp.py): Zero-dependency stdio MCP server (18 tools, 6 resources, 4 prompts)
+- [cli/freeredirect_agent_bridge.mjs](cli/freeredirect_agent_bridge.mjs): Zero-dependency Node.js headless tool & ReAct runner
+- [cli/freeredirect_cli.py](cli/freeredirect_cli.py): Unified CLI (`mcp`, `tools`, `call`, `agent`, plus live Thunderbird daemon RPC)
+- [skills/freeredirect/SKILL.md](skills/freeredirect/SKILL.md): Reusable Agent Skill definition
+- [scripts/verify_all.sh](scripts/verify_all.sh): Local zero-cost CI verification & XPI audit script

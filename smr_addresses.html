@@ -632,6 +632,32 @@
       </div>
 
       <div class="card">
+        <h3>Agentic Copilot (BYO Local Ollama / OpenAI / Anthropic Tool Loop — Human-in-the-Loop)</h3>
+        <div class="grid2">
+          <label>Provider
+            <select id="agentProvider">
+              <option value="openai">OpenAI-compatible (Ollama / LM Studio / vLLM / OpenAI)</option>
+              <option value="anthropic">Anthropic Messages API</option>
+            </select>
+          </label>
+          <label>Model <input id="agentModel" type="text" placeholder="e.g. qwen2.5:14b or llama3.2"></label>
+          <label>LLM Endpoint URL <input id="agentEndpoint" type="url" placeholder="http://127.0.0.1:11434/v1/chat/completions"></label>
+          <label>API Key (optional, redacted on export) <input id="agentApiKey" type="password" placeholder="optional for local Ollama"></label>
+        </div>
+        <label class="field">Agent Goal (operates on staged draft only — never auto-sends)
+          <textarea id="agentGoal" rows="3" placeholder="e.g. Scrub trace/Resent headers, set Date to tomorrow, inspect forensics, and verify RFC 5322 lint"></textarea>
+        </label>
+        <div class="toolbar">
+          <button id="agentRunBtn" type="button" class="primary">Run Agent (Dry-Run)</button>
+          <button id="agentApplyBtn" type="button" disabled>Apply Staged Draft</button>
+          <button id="agentSaveCfgBtn" type="button">Save Agent Config</button>
+          <button id="agentExportToolsBtn" type="button">Export Tool Schemas (MCP/OpenAI)</button>
+          <output id="agentStatus" class="hint"></output>
+        </div>
+        <pre id="agentOut" class="mono" hidden></pre>
+      </div>
+
+      <div class="card">
         <h3>Interactive JS REPL Console (<code>window.freeredirect</code>) &amp; Blueprints</h3>
         <div class="toolbar">
           <input id="replInput" type="text" placeholder="e.g. freeredirect.getState()" style="flex:1">

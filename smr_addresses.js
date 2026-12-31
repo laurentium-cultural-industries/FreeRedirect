@@ -24,6 +24,7 @@ import { matchRoutingRule } from "./lib/routing.js";
 import { stripSesVolatileDkimHeaders } from "./lib/http_transport.js";
 import { buildMicrosoftHeaders } from "./lib/printer_fax.js";
 import { runSandboxedHook, runFullTrustHook } from "./lib/hooks.js";
+import { exportToolSchemas, executeAgentTool, runAgentLoop } from "./lib/agent.js";
 import { computeDraftKey } from "./lib/storage_idb.js";
 import { initTabsAndPreflight, updatePreflightStrip } from "./ui/preflight.js";
 import { initCommandPalette } from "./ui/palette.js";
@@ -56,6 +57,7 @@ const state = {
   aliases: [],
   routingRules: [],
   scripts: [],
+  agentConfig: null,
   prefs: {},
   mergeHeaders: [],
   mergeRows: [],
@@ -1335,7 +1337,7 @@ async function init() {
     messenger.runtime.sendMessage({ action: "requestData" }).catch(() => ({})),
     messenger.storage.local.get({
       relays: [], dkimProfiles: [], presets: {}, templates: [], routingRules: [],
-      scripts: [], prefs: {}, recipientGroups: {}, saved: {}, aliases: [],
+      scripts: [], agentConfig: null, prefs: {}, recipientGroups: {}, saved: {}, aliases: [],
       closeonsuccess: true, autocompleteMinChars: null, autocompleteDropAt: null, autocompleteMaxRows: null,
     }),
   ]);
@@ -1350,6 +1352,7 @@ async function init() {
   state.aliases = Array.isArray(stored.aliases) ? [...stored.aliases] : [];
   state.routingRules = stored.routingRules || [];
   state.scripts = stored.scripts || [];
+  state.agentConfig = stored.agentConfig || null;
   state.prefs = {
     ...(stored.prefs || {}),
     autocompleteMinChars: stored.autocompleteMinChars ?? stored.prefs?.autocompleteMinChars ?? 1,
@@ -1483,6 +1486,7 @@ async function init() {
 
   wireAutomationTab(el, {
     guard, invalidate, selected, download, state,
+    buildForMessage: buildFinalMessageBytes, setRawDraftForMessage,
     renderSmtpSelector, renderDkimProfiles: cryptoApi.renderDkimProfiles,
   });
 
@@ -1674,6 +1678,7 @@ async function init() {
     { group: "Action", label: "Compare / Wire Diff", run: () => el("pfPreviewBtn").click() },
     { group: "Action", label: "New Message", run: () => el("newMsgBtn").click() },
     { group: "Action", label: "Run Full DNS X-Ray", run: () => { selectTab(el("tab-crypto")); el("dnsCheckBtn").click(); } },
+    { group: "Action", label: "Open Agentic Copilot (BYO LLM)", run: () => { selectTab(el("tab-automation")); el("agentGoal").focus(); } },
     { group: "Action", label: "Verify Hash-Chained Audit Log", run: () => { selectTab(el("tab-automation")); el("verifyAuditBtn").click(); } },
     { group: "Action", label: "Send / Queue Messages", run: () => el("addressOK").click() },
   ]);
@@ -1703,6 +1708,19 @@ async function init() {
     dnsStudio: {
       getDomain: () => api.dnsStudio?.getActiveDomain?.() || "",
       getResolver: () => api.dnsStudio?.getResolver?.() || null,
+    },
+    agent: {
+      listTools: (format = "mcp") => exportToolSchemas(format),
+      callTool: async (name, args = {}) => {
+        const m = selected();
+        const curRaw = m ? (await buildFinalMessageBytes(m, "", null)).rawText : "";
+        return executeAgentTool(name, args, { currentRawEmail: curRaw });
+      },
+      run: async (opts = {}) => {
+        const m = selected();
+        const curRaw = m ? (await buildFinalMessageBytes(m, "", null)).rawText : "";
+        return runAgentLoop({ messageRaw: curRaw, ...(state.agentConfig || {}), ...opts });
+      },
     },
   };
 

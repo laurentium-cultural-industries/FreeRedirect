@@ -5,6 +5,7 @@
 import { BUILTIN_EXAMPLE_SCRIPTS, runSandboxedHook, runFullTrustHook, serializeBlueprint, validateBlueprint } from "../lib/hooks.js";
 import { encryptVault, decryptVault } from "../lib/vault.js";
 import { extractDeliverabilityVerdicts } from "../lib/report.js";
+import { runAgentLoop, exportToolSchemas } from "../lib/agent.js";
 
 export function wireAutomationTab(el, ctx) {
   const { guard, selected, download, state } = ctx;
@@ -38,6 +39,73 @@ export function wireAutomationTab(el, ctx) {
     if (idx >= 0) state.scripts[idx] = entry; else state.scripts.push(entry);
     await messenger.storage.local.set({ scripts: state.scripts });
     el("hookOut").textContent = `Saved hook for "${event}".`;
+  });
+
+  // Agentic Copilot (BYO Local/Remote LLM ReAct tool loop)
+  let stagedAgentRaw = null;
+  if (state.agentConfig) {
+    if (state.agentConfig.provider) el("agentProvider").value = state.agentConfig.provider;
+    if (state.agentConfig.model) el("agentModel").value = state.agentConfig.model;
+    if (state.agentConfig.endpoint) el("agentEndpoint").value = state.agentConfig.endpoint;
+    if (state.agentConfig.apiKey) el("agentApiKey").value = state.agentConfig.apiKey;
+  }
+  el("agentSaveCfgBtn").onclick = guard(async () => {
+    const agentConfig = {
+      provider: el("agentProvider").value,
+      model: el("agentModel").value.trim(),
+      endpoint: el("agentEndpoint").value.trim(),
+      apiKey: el("agentApiKey").value,
+    };
+    state.agentConfig = agentConfig;
+    await messenger.storage.local.set({ agentConfig });
+    el("agentStatus").textContent = "Saved local agent config (API key redacted on default export).";
+  });
+  el("agentRunBtn").onclick = guard(async () => {
+    const endpoint = el("agentEndpoint").value.trim();
+    const model = el("agentModel").value.trim();
+    const goal = el("agentGoal").value.trim();
+    if (!endpoint || !model || !goal) throw new Error("Enter Endpoint URL, Model, and Goal.");
+    const m = selected();
+    const activeRaw = m && ctx.buildForMessage ? (await ctx.buildForMessage(m, "", null)).rawText : "";
+    const out = el("agentOut");
+    out.hidden = false;
+    out.textContent = "Running agent tool loop...";
+    el("agentApplyBtn").disabled = true;
+    stagedAgentRaw = null;
+    const res = await runAgentLoop({
+      goal,
+      messageRaw: activeRaw,
+      endpoint,
+      model,
+      provider: el("agentProvider").value,
+      apiKey: el("agentApiKey").value,
+      onStep: (s) => {
+        out.textContent += `\n[step ${s.step}] ${s.tool} (${s.ok ? "ok" : "err"}): ${s.summary}`;
+      },
+    });
+    if (res.changed && res.mutatedRawText) {
+      stagedAgentRaw = res.mutatedRawText;
+      el("agentApplyBtn").disabled = false;
+    }
+    el("agentStatus").textContent = `Done (${res.toolCallsCount} tool call${res.toolCallsCount === 1 ? "" : "s"}${res.changed ? " · staged draft ready to apply" : ""}).`;
+    out.textContent += `\n\n--- Agent Final Answer ---\n${res.finalAnswer || "(no text summary)"}`;
+  });
+  el("agentApplyBtn").onclick = guard(() => {
+    const m = selected();
+    if (!m || !stagedAgentRaw) throw new Error("No staged agent draft to apply.");
+    ctx.setRawDraftForMessage?.(m.id, stagedAgentRaw);
+    el("agentApplyBtn").disabled = true;
+    el("agentStatus").textContent = "Applied staged draft to active message (inspect in Compare / Wire Diff before sending).";
+  });
+  el("agentExportToolsBtn").onclick = () => {
+    const bundle = {
+      version: "5.0.0",
+      mcp: exportToolSchemas("mcp"),
+      openai: exportToolSchemas("openai"),
+      anthropic: exportToolSchemas("anthropic"),
+    };
+    download("FreeRedirect-agent-tools.json", new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
+    el("agentStatus").textContent = "Exported MCP/OpenAI/Anthropic tool schemas.";
   });
 
   // REPL console

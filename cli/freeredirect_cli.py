@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-FreeRedirect 5.0 Headless CLI.
+FreeRedirect 5.0 Unified Headless & Agentic CLI.
 Usage:
+  # Live Thunderbird Daemon commands (requires Native CLI Bridge in Thunderbird):
   freeredirect status
   freeredirect queue
   freeredirect drain
@@ -9,11 +10,22 @@ Usage:
   freeredirect send <job.json>
   freeredirect export [out.json]
   freeredirect import <profiles.json>
+
+  # Pure Headless & Agentic commands (works with or without Thunderbird running):
+  freeredirect mcp                                        # Run stdio MCP server (18 tools, 6 resources, 4 prompts)
+  freeredirect tools [--format openai|anthropic|mcp]      # Export JSON Schema tool definitions
+  freeredirect call <toolName> [--args '<json>']          # Invoke any pure lib/agent.js tool
+  freeredirect agent --endpoint <url> --model <id> --goal <prompt> [--input in.eml] [--output out.eml]
 """
 import json
 import os
 import socket
+import subprocess
 import sys
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+BRIDGE_MJS = os.path.join(SCRIPT_DIR, "freeredirect_agent_bridge.mjs")
+MCP_PY = os.path.join(SCRIPT_DIR, "freeredirect_mcp.py")
 
 RUNTIME_DIR = os.path.expanduser("~/.local/share/freeredirect")
 SOCK_PATH = os.path.join(RUNTIME_DIR, "daemon.sock")
@@ -26,7 +38,8 @@ def rpc(cmd, args=None):
             "FreeRedirect daemon socket not found. Enable Native CLI Bridge in Thunderbird "
             "(FreeRedirect -> Automation) and run cli/install_native_host.sh."
         )
-    token = open(TOKEN_PATH, "r", encoding="utf-8").read().strip()
+    with open(TOKEN_PATH, "r", encoding="utf-8") as tf:
+        token = tf.read().strip()
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     sock.settimeout(35)
     sock.connect(SOCK_PATH)
@@ -49,6 +62,12 @@ def main():
         print(__doc__.strip())
         raise SystemExit(1)
     cmd = sys.argv[1]
+    if cmd == "mcp":
+        raise SystemExit(subprocess.call([sys.executable, MCP_PY]))
+    if cmd in ("tools", "call"):
+        raise SystemExit(subprocess.call(["node", BRIDGE_MJS, cmd, *sys.argv[2:]]))
+    if cmd == "agent":
+        raise SystemExit(subprocess.call(["node", BRIDGE_MJS, "run", *sys.argv[2:]]))
     if cmd in ("status", "queue", "drain"):
         print(json.dumps(rpc(cmd), indent=2))
     elif cmd == "cancel" and len(sys.argv) >= 3:

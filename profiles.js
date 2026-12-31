@@ -34,6 +34,12 @@ export function redactExportData(data = {}, { includeCredentials = false, includ
       delete out.dnsPublisher[k];
     }
   }
+  if (out.agentConfig && typeof out.agentConfig === "object" && !includeCredentials) {
+    out.agentConfig = { ...out.agentConfig };
+    for (const k of ["apiKey", "token", "secretKey", "password"]) {
+      delete out.agentConfig[k];
+    }
+  }
   if (!includeSigningKeys) {
     delete out.pgpKeys;
     delete out.smimeKeys;
@@ -100,7 +106,7 @@ export function mergeProfileData(existing = {}, incoming = {}, mode = "merge") {
 const KNOWN_PROFILE_KEYS = [
   "saved", "aliases", "templates", "presets", "recipientGroups",
   "relays", "httpBackends", "dkimProfiles", "routingRules",
-  "scrubDefaults", "scripts", "filterConfig", "dnsPublisher", "prefs", "cronJobs",
+  "scrubDefaults", "scripts", "filterConfig", "dnsPublisher", "agentConfig", "prefs", "cronJobs",
 ];
 
 function wireOptionsProfilesUi() {
@@ -136,7 +142,7 @@ function wireOptionsProfilesUi() {
       saved: {}, aliases: [], templates: [], presets: {}, recipientGroups: {},
       relays: [], httpBackends: [], dkimProfiles: [], routingRules: [],
       scrubDefaults: null, scripts: [], filterConfig: null, dnsPublisher: null,
-      prefs: {}, cronJobs: [],
+      agentConfig: null, prefs: {}, cronJobs: [],
     });
     const safe = redactExportData(data, {
       includeCredentials: !!$("exportIncludeCreds")?.checked,

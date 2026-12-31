@@ -4,6 +4,12 @@ All notable changes to **FreeRedirect** (`freeredirect@laurentium.co`) are docum
 
 ## [5.0.0] — 2026-12-31 — "Sovereign"
 
+### Agentic Layer, Zero-Dep MCP Server & Local Zero-Cost CI
+- **Pure-ESM Agent Engine (`lib/agent.js`):** 11 composable tools (`craft_email`, `edit_headers`, `scrub_email`, `lint_email`, `inspect_forensics`, `keygen_dkim`, `sign_dkim`, `dns_studio`, `format_print_fax`, `dry_run_merge`, `plan_stealth_redirect`), JSON Schema exporter (`mcp`, `openai`, `anthropic`), and a multi-step BYO-LLM ReAct loop (`runAgentLoop`) supporting local Ollama / OpenAI-compatible and Anthropic endpoints with zero hardcoded URLs and human-in-the-loop draft staging.
+- **Zero-Dependency Stdio MCP Server (`cli/freeredirect_mcp.py`) & Node Bridge (`cli/freeredirect_agent_bridge.mjs`):** Standard JSON-RPC 2.0 MCP server exposing **18 tools** (11 headless + 7 live Thunderbird daemon tools with `dry_run: true` safety defaults), **6 resources**, and **4 prompts**; unified `cli/freeredirect_cli.py` subcommands (`mcp`, `tools`, `call`, `agent`).
+- **In-Workbench Agentic Copilot & REPL SDK:** Added Tab 4 *Agentic Copilot* card (`smr_addresses.html` + `ui/tab_automation.js`), Command Palette shortcut, `window.freeredirect.agent` SDK, and default `agentConfig` API-key redaction in `profiles.js`.
+- **Agent Discoverability & Local Zero-Cost CI:** Added `AGENTS.md`, `llms.txt`, `skills/freeredirect/SKILL.md`, `scripts/verify_all.sh`, and `scripts/install_git_hooks.sh`; switched `.github/workflows/ci.yml` to manual `workflow_dispatch` so pushes stay clean while GitHub Actions billing is paused.
+
 ### Audit, Bug Fixes & Hardening Pass
 - **Unified `presets` & `templates`:** Fixed the split where presets saved in the workbench (`presets`) were invisible to Options Filter Preset bindings, `smr_background.js` filter sync, CLI exports, and `profiles.js` JSON exports (`templates`). Both structures now stay synchronized on save, delete, and profile merge.
 - **Fixed Autocomplete & Top-Level Options Prefs:** `smr_addresses.js` now reads top-level `autocompleteMinChars`, `autocompleteDropAt`, and `autocompleteMaxRows` written by `smr_options.js` (with fallback to legacy `stored.prefs`).

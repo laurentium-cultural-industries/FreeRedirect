@@ -83,10 +83,11 @@ sequenceDiagram
 
 ---
 
-## 3. Complete `lib/` Module Reference (30 Pure ES Modules)
+## 3. Complete `lib/` Module Reference (31 Pure ES Modules)
 
 | Module | Lines | Internal Deps | Exported Symbols | Role / Standards |
 | :--- | ---: | :--- | :--- | :--- |
+| `lib/agent.js` | 437 | `mime_tools.js`, `markdown.js`, `calendar.js`, `canary_scrub.js`, `exif_strip.js`, `dkim.js`, `lint.js`, `forensics.js`, `report.js`, `dns_studio.js`, `printer_fax.js`, `merge.js` | `AGENT_TOOLS`, `exportToolSchemas`, `executeAgentTool`, `runAgentLoop` | 11 pure-ESM agent tools (MCP/OpenAI/Anthropic JSON Schemas) & human-in-the-loop BYO-LLM ReAct loop |
 | `lib/arc.js` | 197 | `dkim.js` | `detectArcState`, `sealMessageBytes` | RFC 8617 two-mode ARC sealer (`AAR → AMS → AS`) with precondition guard |
 | `lib/calendar.js` | 115 | — | `formatIcsUtc`, `buildIcsInvite`, `parseIcsSummary` | RFC 5545 `VCALENDAR`/`VEVENT` invite builder |
 | `lib/canary_scrub.js` | 232 | `mime_tools.js` | `unwrapTrackingUrl`, `scanCanariesAndSpoofing`, `scrubCanaries` | SafeLinks/Proofpoint/Mimecast/Yahoo/Google/FB unwrapper, zero-width/tag/bidi/homoglyph/CSS beacon scanner & scrubber |
@@ -205,8 +206,12 @@ sequenceDiagram
 
 ---
 
-## 8. Native CLI Daemon (`cli/`)
+## 8. Agentic MCP Server, Headless CLI & Local CI (`cli/`, `scripts/`, `skills/`)
 
+- `cli/freeredirect_mcp.py`: Zero-dependency stdio MCP server (JSON-RPC 2.0) exposing **18 tools** (11 headless `lib/agent.js` tools + 7 live Thunderbird daemon tools with `dry_run: true` defaults on `tb_send_job` and `tb_import_config`), **6 resources**, and **4 prompts**.
+- `cli/freeredirect_agent_bridge.mjs`: Zero-dependency Node.js bridge (`tools`, `call`, `run`) driving `lib/agent.js` with or without Thunderbird running.
 - `cli/freeredirect_host.py`: Spawned by Thunderbird via WebExtension `nativeMessaging` (`freeredirect_host`). Uses standard 4-byte little-endian length-prefixed JSON frames on `stdin`/`stdout`. Exposes `~/.local/share/freeredirect/daemon.sock` (`0600`) authenticated with a `0600` random 64-hex bearer token in `daemon.token`. Accepts socket JSON commands up to **32 MB**.
-- `cli/freeredirect_cli.py`: Shell/cron client supporting `status`, `queue`, `drain`, `cancel <id>`, `send <job.json>`, `export [out.json]`, and `import <profiles.json>`.
+- `cli/freeredirect_cli.py`: Unified CLI supporting `mcp`, `tools`, `call`, `agent`, plus live daemon RPC (`status`, `queue`, `drain`, `cancel`, `send`, `export`, `import`).
 - `cli/install_native_host.sh`: Installs `freeredirect_host.json` to `~/.mozilla/native-messaging-hosts` (Linux) or `~/Library/Application Support/Mozilla/NativeMessagingHosts` (macOS).
+- `AGENTS.md`, `llms.txt`, `skills/freeredirect/SKILL.md`: Repo-level agent discovery & reusable skill bundle.
+- `scripts/verify_all.sh` & `scripts/install_git_hooks.sh`: Local zero-cost CI runner & `pre-push` hook installer (`.github/workflows/ci.yml` uses `workflow_dispatch` while Actions billing is paused).
