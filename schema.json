@@ -1,0 +1,213 @@
+[
+  {
+    "namespace": "smr",
+    "functions": [
+      {
+        "name": "init",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "options", "type": "any" }
+        ]
+      },
+      {
+        "name": "getCapabilities",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "redirect",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "mhs", "type": "any" },
+          { "name": "rts", "type": "any" },
+          { "name": "params", "type": "any" },
+          { "name": "windowId", "type": "number" },
+          { "name": "options", "type": "any" }
+        ]
+      },
+      {
+        "name": "abort",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "windowId", "type": "number" },
+          { "name": "msgId", "type": "number", "optional": true }
+        ]
+      },
+      {
+        "name": "preview",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "data", "type": "any" }
+        ]
+      },
+      {
+        "name": "listSmtpServers",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "setFilterPreset",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "config", "type": "any", "optional": true }
+        ]
+      },
+      {
+        "name": "sendPrepared",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "job", "type": "any" }
+        ]
+      },
+      {
+        "name": "sendDirectSmtp",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "params", "type": "any" }
+        ]
+      },
+      {
+        "name": "sendDirectMx",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "params", "type": "any" }
+        ]
+      },
+      {
+        "name": "testRelay",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "params", "type": "any" }
+        ]
+      },
+      {
+        "name": "sendRawTcp",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "params", "type": "any" }
+        ]
+      },
+      {
+        "name": "resolveTxt",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "hostname", "type": "string" }
+        ]
+      },
+      {
+        "name": "resolveMx",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "hostname", "type": "string" }
+        ]
+      },
+      {
+        "name": "resolveSrv",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "hostname", "type": "string" }
+        ]
+      },
+      {
+        "name": "queryDnsTcp",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "params", "type": "any" }
+        ]
+      },
+      {
+        "name": "startLoopbackSmtp",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "options", "type": "any", "optional": true }
+        ]
+      },
+      {
+        "name": "stopLoopbackSmtp",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "getLoopbackCaptures",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "clearLoopbackCaptures",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "configureWatchFolder",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "config", "type": "any", "optional": true }
+        ]
+      },
+      {
+        "name": "pickWatchFolder",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      }
+    ],
+    "events": [
+      {
+        "name": "onMailSent",
+        "type": "function",
+        "description": "Fires when a mail has been sent via legacy stream path",
+        "parameters": [
+          { "name": "changed", "type": "any" }
+        ],
+        "extraParameters": [
+          { "name": "windowId", "type": "number" }
+        ]
+      },
+      {
+        "name": "onFilterUseCount",
+        "type": "function",
+        "description": "Reports Thunderbird filter usage count",
+        "parameters": [
+          { "name": "count", "type": "number" }
+        ]
+      },
+      {
+        "name": "onSmtpCapture",
+        "type": "function",
+        "description": "Fires when the local loopback or LAN MFP SMTP receiver captures a message",
+        "parameters": [
+          { "name": "capture", "type": "any" }
+        ]
+      },
+      {
+        "name": "onWatchJob",
+        "type": "function",
+        "description": "Fires when a Watch Folder discovers an .eml + optional .json sidecar",
+        "parameters": [
+          { "name": "job", "type": "any" }
+        ]
+      }
+    ]
+  }
+]

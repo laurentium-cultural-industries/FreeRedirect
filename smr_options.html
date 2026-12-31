@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>FreeRedirect 5.0 Options</title>
+  <link rel="stylesheet" href="chrome://global/skin/in-content/common.css">
+  <link rel="stylesheet" href="smr_options.css">
+  <script src="/l10n.js"></script>
+</head>
+<body id="body">
+  <fieldset>
+    <legend>FreeRedirect 5.0 · Profiles, Export Hygiene &amp; Portability</legend>
+    <p>
+      <label><input type="checkbox" id="exportIncludeCreds"> Include relay/API credentials (redacted by default)</label>
+      <label><input type="checkbox" id="exportIncludeKeys"> Export signing key bundle (DKIM/PGP/S-MIME private keys)</label>
+    </p>
+    <p>
+      <button id="saveFR" type="button">Export profiles</button>
+      <button id="forget" type="button">Forget profiles and presets</button>
+      <select id="importMode" aria-label="Import mode"><option value="merge">Merge (keep existing)</option><option value="replace">Replace</option></select>
+      <label>Import profiles <input type="file" accept=".json" id="loadFR"></label>
+    </p>
+    <p id="status"></p>
+
+    <details>
+      <summary>Autocomplete &amp; Compose Preferences</summary>
+      <label>Min search chars <input id="acMinChars" type="number" min="1" max="10" value="1" style="width:4em"></label>
+      <label><input id="acDropAt" type="checkbox" checked> Match names without requiring <code>@</code></label>
+      <label>Max rows <input id="acMaxRows" type="number" min="3" max="50" value="10" style="width:4em"></label>
+      <label><input id="interceptCompose" type="checkbox"> Intercept native Compose Send (route via FreeRedirect)</label>
+      <button id="saveOptPrefs" type="button">Save preferences</button>
+      <output id="optPrefsStatus"></output>
+    </details>
+
+    <details>
+      <summary>Local send history · with readable SMTP diagnostics</summary>
+      <select id="outcome"><option>All</option><option>Successful</option><option>Other</option></select>
+      <button id="exportHistory" type="button">Export CSV</button><output id="total"></output>
+      <button id="refresh" type="button">Refresh</button><button id="clearHistory" type="button">Clear history</button>
+      <pre id="history" style="max-height:12em;overflow:auto"></pre>
+    </details>
+
+    <details>
+      <summary>Automatic filter action preset (Thunderbird "Redirect To:")</summary>
+      <p>Supports rich syntax: <code>a@x, b@y | to=cc | preset=Name | relay=Name | dkim=Profile</code></p>
+      <label><input type="checkbox" id="filterEnabled"> Apply preset to automatic Redirect To filters</label><br>
+      <label>Preset <select id="filterPreset"></select></label>
+      <label>Identity <select id="filterIdentity"></select></label>
+      <label>SMTP server / relay <select id="filterSmtp"></select></label><br>
+      <label><input type="checkbox" id="filterRewrite"> Change 'From:' header</label>
+      <label><input type="checkbox" id="filterCopySent"> Save copy to Sent</label>
+      <button id="saveFilterCfg" type="button">Save filter settings</button>
+      <output id="filterStatus"></output>
+    </details>
+
+    <details>
+      <summary>Persistent background send queue</summary>
+      <button id="optRefreshQueue" type="button">Refresh queue</button>
+      <button id="optClearQueue" type="button">Clear finished</button>
+      <div id="optQueue" style="margin-top:6px"></div>
+    </details>
+  </fieldset>
+
+  <fieldset id="thunderbird" style="display: none">
+    <legend>Thunderbird __MSG_books__:</legend>
+    <input type="checkbox" name="AllTB" id="AllTB" class="TB"><label for="AllTB">__MSG_allbooks__</label>
+    <fieldset><legend>__MSG_searchin__</legend><div id="tbbooks"></div></fieldset>
+  </fieldset>
+  <fieldset id="cardbook" style="display: none">
+    <legend>Cardbook __MSG_books__:</legend>
+    <input type="checkbox" name="AllCB" id="AllCB" class="CB"><label for="AllCB">__MSG_allbooks__</label>
+    <fieldset id="cbss"><legend>__MSG_searchin__</legend><div id="cbbooks"></div></fieldset>
+  </fieldset>
+  <div id="pleasereopen" style="display: none; position: relative; height: 100vh;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 20pt;">__MSG_reloadoptions__</div>
+  </div>
+  <script type="module" src="profiles.js"></script>
+  <script type="module" src="smr_options.js"></script>
+</body>
+</html>

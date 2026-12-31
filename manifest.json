@@ -1,0 +1,93 @@
+{
+  "manifest_version": 2,
+  "name": "FreeRedirect",
+  "short_name": "FreeRedirect",
+  "description": "Unrestricted sovereign mail workbench: exact wire craft, DKIM/DKIM2/ARC/OpenPGP/S-MIME, direct TCPSocket/SOCKS5/Direct-MX/JMAP/SES/Mailgun/M365 Graph/HVE, IPP/JetDirect/LPR printing, Email-to-Fax & LAN MFP SMTP bridge, surgical MIME, forensics, merge, scripting & persistent queue.",
+  "version": "5.0.0",
+  "author": "FreeRedirect contributors, based on Günter Gersdorf's Simple Mail Redirection",
+  "applications": {
+    "gecko": {
+      "id": "freeredirect@laurentium.co",
+      "strict_min_version": "128.0",
+      "strict_max_version": "*"
+    }
+  },
+  "experiment_apis": {
+    "smr": {
+      "schema": "schema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "smr"
+          ]
+        ],
+        "script": "smr_implementation.js",
+        "events": [
+          "startup"
+        ]
+      }
+    }
+  },
+  "icons": {
+    "48": "skin/SimpleMailRedirection.svg"
+  },
+  "background": {
+    "scripts": [
+      "smr_background.js"
+    ],
+    "type": "module",
+    "persistent": true
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "addressBooks",
+    "messagesRead",
+    "messagesImport",
+    "messagesDelete",
+    "menus",
+    "accountsRead",
+    "management",
+    "alarms",
+    "compose"
+  ],
+  "optional_permissions": [
+    "https://*/*",
+    "http://*/*",
+    "nativeMessaging"
+  ],
+  "default_locale": "en-US",
+  "message_display_action": {
+    "browser_style": true,
+    "default_icon": "skin/SimpleMailRedirection.svg",
+    "default_title": "__MSG_resent__"
+  },
+  "compose_action": {
+    "browser_style": true,
+    "default_icon": "skin/SimpleMailRedirection.svg",
+    "default_title": "Craft & Send via FreeRedirect"
+  },
+  "commands": {
+    "smr-redirect-command": {
+      "suggested_key": {
+        "default": "Ctrl+B"
+      },
+      "description": "Open FreeRedirect workbench"
+    }
+  },
+  "browser_action": {
+    "browser_style": true,
+    "default_icon": {
+      "48": "skin/SimpleMailRedirection.svg"
+    },
+    "default_title": "__MSG_resent__"
+  },
+  "options_ui": {
+    "page": "smr_options.html",
+    "browser_style": true,
+    "open_in_tab": true
+  }
+}

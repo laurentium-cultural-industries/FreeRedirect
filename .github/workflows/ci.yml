@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Syntax check all JS/MJS files
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r f; do
+            node --check "$f"
+            count=$((count + 1))
+          done < <(find . -maxdepth 3 \( -name '*.js' -o -name '*.mjs' \) -not -path './vendor/*' -not -path './dist/*' -not -path './.git/*' | sort)
+          echo "node --check passed: $count files"
+
+      - name: Compile check Python CLI & tests
+        run: python3 -m py_compile cli/freeredirect_host.py cli/freeredirect_cli.py tests/cross_verify_python.py
+
+      - name: Run Node.js test suite & Freedom Gates
+        run: node --test tests/*.test.mjs
+
+      - name: Install Python dkimpy verification dependencies
+        run: pip install --quiet dkimpy pynacl authres dnspython
+
+      - name: Run dkimpy Python cross-verification
+        run: python3 tests/cross_verify_python.py
+
+      - name: Build and audit XPI package
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          zip -r -q dist/FreeRedirect-5.0.0.xpi \
+            manifest.json schema.json COPYING l10n.js profiles.js \
+            smr_addresses.html smr_addresses.css smr_addresses.js \
+            smr_background.js smr_implementation.js \
+            smr_options.html smr_options.css smr_options.js \
+            lib ui skin vendor _locales \
+            -x '*.pyc' '*/__pycache__/*'
+          unzip -t dist/FreeRedirect-5.0.0.xpi | tail -n 5
+          unzip -l dist/FreeRedirect-5.0.0.xpi | awk '{print $4}' | grep -q '^manifest.json$'
+          if unzip -l dist/FreeRedirect-5.0.0.xpi | awk '{print $4}' | grep -Eq '^(tests|docs|cli|\.venv|\.github|\.git)/'; then
+            echo "ERROR: Forbidden dev/test/doc path leaked into XPI!" >&2
+            exit 1
+          fi
+          echo "XPI package verified clean."

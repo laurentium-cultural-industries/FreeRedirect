@@ -1,0 +1,9 @@
+{
+  "name": "freeredirect_host",
+  "description": "FreeRedirect 5.0 Headless Loopback CLI Bridge",
+  "path": "/REPLACE_WITH_FULL_PATH/freeredirect_host.py",
+  "type": "stdio",
+  "allowed_extensions": [
+    "freeredirect@laurentium.co"
+  ]
+}

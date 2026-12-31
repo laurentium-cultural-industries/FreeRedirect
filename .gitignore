@@ -1,0 +1,9 @@
+.venv/
+dist/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.tmp
+.DS_Store
+node_modules/

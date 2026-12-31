@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>FreeRedirect 5.0 "Sovereign" Workbench</title>
+  <link rel="stylesheet" href="smr_addresses.css">
+  <script src="l10n.js"></script>
+</head>
+<body id="body">
+  <!-- Pinned Pre-Flight Strip -->
+  <header id="preflightStrip">
+    <span class="pf-brand">FreeRedirect 5.0</span>
+    <span id="pfFrom" class="pf-pill" title="Outgoing From header">From: —</span>
+    <span id="pfEnv" class="pf-pill" title="SMTP MAIL FROM envelope">MAIL FROM: —</span>
+    <span id="pfVia" class="pf-pill" title="Transport / Relay">Via: default</span>
+    <span id="pfCrypto" class="pf-pill" title="Active crypto signing">Crypto: none</span>
+    <span id="pfLint" class="pf-pill" title="Pre-send lint status">Lint: pending</span>
+    <span id="pfRecip" class="pf-pill" title="Recipient count">0 recips</span>
+    <div class="pf-actions">
+      <label class="hint" title="Downgrades lint errors, recipient regex, and UID/SAN mismatches to dismissible warnings"><input id="expertMode" type="checkbox"> Expert</label>
+      <label class="hint"><input id="compactMode" type="checkbox"> Compact</label>
+      <button id="openPaletteBtn" type="button" title="Command Palette (Ctrl+K)">⌘K</button>
+      <button id="pfPreviewBtn" type="button">Compare / Wire Diff</button>
+    </div>
+  </header>
+
+  <!-- 4-Tab Accessible Workbench -->
+  <nav role="tablist" aria-label="FreeRedirect Workbench Sections">
+    <button type="button" role="tab" id="tab-compose" aria-selected="true">Compose &amp; MIME</button>
+    <button type="button" role="tab" id="tab-transport" aria-selected="false">Transport, Print &amp; Fax</button>
+    <button type="button" role="tab" id="tab-crypto" aria-selected="false">Crypto, DNS &amp; Scrub</button>
+    <button type="button" role="tab" id="tab-automation" aria-selected="false">Automation &amp; Audit</button>
+  </nav>
+
+  <!-- ================= TAB 1: COMPOSE & MIME ================= -->
+  <section role="tabpanel" id="panel-compose" aria-labelledby="tab-compose" tabindex="0">
+    <div class="panel-inner">
+      <!-- Selected Messages & Drop Zone -->
+      <div class="card" id="dropZone">
+        <h3>
+          Selected Messages / Drop <code>.eml</code> or <code>.mbox</code>
+          <button id="newMsgBtn" type="button">+ New message</button>
+          <input id="loadEmlFile" type="file" accept=".eml,.mbox,.txt,message/rfc822" hidden>
+          <button id="loadEmlBtn" type="button">Import .eml/.mbox</button>
+          <select id="pick" aria-label="Active message" style="margin-inline-start:auto;min-width:14em"></select>
+        </h3>
+        <div id="mailsWrap">
+          <table id="mails">
+            <thead><tr><th></th><th>__MSG_subject__</th><th>Status</th><th>__MSG_from__</th><th>__MSG_date__</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="toolbar">
+          <button id="inspectBtn" type="button">Inspect MIME</button>
+          <button id="originalBtn" type="button">Save original .eml</button>
+          <button id="exportMboxBtn" type="button">Export all .mbox</button>
+          <select id="targetFolder" aria-label="Target Thunderbird folder" style="flex:1;min-width:12em"></select>
+          <button id="saveToFolderBtn" type="button">Save to folder</button>
+          <button id="replaceInPlaceBtn" type="button">Replace in place</button>
+          <label class="hint"><input id="permDeleteOpt" type="checkbox"> Perm-delete</label>
+          <button id="persistDraftsBtn" type="button">Save drafts</button>
+          <button id="restoreDraftsBtn" type="button">Restore drafts</button>
+        </div>
+      </div>
+
+      <!-- Delivery Recipients -->
+      <div class="card">
+        <h3>
+          Delivery Recipients (SMTP <code>RCPT TO</code>)
+          <input id="defName" list="defNames" placeholder="Group *" autocomplete="off" style="width:8em;margin-inline-start:auto">
+          <datalist id="defNames"></datalist>
+          <button id="defaultBtn" type="button">Save group</button>
+          <button id="restoreBtn" type="button">Load group</button>
+          <button id="openAbBtn" type="button" title="__MSG_openab__">Address Book</button>
+        </h3>
+        <div id="addressList">
+          <div id="address" class="address">
+            <select aria-label="Recipient type"><option value="TO">TO:</option><option value="CC">Cc:</option><option value="BCC">Bcc:</option></select>
+            <input id="email" type="text" placeholder="name@example.org or &quot;Doe, Jane&quot; &lt;jane@example.org&gt;" autocomplete="off" autofocus>
+          </div>
+        </div>
+        <select id="results" size="5" style="display:none" aria-label="Autocomplete suggestions"></select>
+        <div class="toolbar">
+          <label><input id="unique" type="checkbox" checked> Skip duplicate addresses per field (quoted-comma aware)</label>
+          <label><input id="copy" type="checkbox"> __MSG_save__</label>
+          <select id="fccFolderSel" aria-label="FCC Sent folder override" style="min-width:12em"></select>
+        </div>
+      </div>
+
+      <!-- Identity, Envelope & Resent-* -->
+      <div class="card">
+        <h3>Identity, Envelope &amp; <code>Resent-*</code></h3>
+        <div class="grid2">
+          <label>SMTP Identity <select id="accountsel"></select></label>
+          <label>MAIL FROM Override (<code>&lt;&gt;</code> allowed) <input id="mailFrom" type="text" placeholder="blank = identity email"></label>
+          <label>Reply-To Override <input id="reply" type="text" placeholder="Name &lt;reply@example.org&gt;"></label>
+          <label>Custom FCC Folder URI (optional) <input id="fccFolderUri" type="text" placeholder="blank = selected folder"></label>
+        </div>
+        <div class="toolbar">
+          <label><input id="changefrom" type="checkbox"> Rewrite visible <code>From:</code> to identity</label>
+          <label><input id="matchFromEnv" type="checkbox"> Match <code>MAIL FROM</code> to outgoing <code>From:</code></label>
+          <label><input id="dropReply" type="checkbox"> Drop <code>Reply-To:</code></label>
+          <label><input id="remember" type="checkbox"> Remember per identity</label>
+        </div>
+        <details>
+          <summary><code>Resent-*</code> Block &amp; Undisclosed Recipients</summary>
+          <div class="toolbar">
+            <label><input id="block" type="checkbox" checked> Include <code>Resent-*</code> block</label>
+            <label><input id="mid" type="checkbox" checked> Generate <code>Resent-Message-ID</code></label>
+            <label><input id="emitResentBcc" type="checkbox"> Emit <code>Resent-Bcc:</code> (Expert)</label>
+            <label>No To/Cc:
+              <select id="undisclosedMode">
+                <option value="inject">Inject undisclosed-recipients:;</option>
+                <option value="omit">Omit Resent-To completely</option>
+                <option value="custom">Custom value</option>
+              </select>
+            </label>
+            <input id="undisclosedCustom" type="text" placeholder="Custom Resent-To value" style="width:14em">
+          </div>
+          <div class="grid2">
+            <label>Resent-From (alias) <input id="alias" type="text" list="aliases" placeholder="blank = identity"><datalist id="aliases"></datalist></label>
+            <label>Resent-Sender (agent) <input id="agent" type="text" placeholder="optional"></label>
+            <label>Resent-Date <input id="resentDate" type="text" placeholder="blank = auto RFC 5322"></label>
+            <label>Resent-Message-ID <input id="resentMid" type="text" placeholder="blank = auto"></label>
+          </div>
+        </details>
+      </div>
+
+      <!-- Visible, Raw, Threading & Microsoft Headers -->
+      <details class="card" id="headersCard">
+        <summary>Visible Headers, Raw Headers, Thread Stitching &amp; Microsoft Headers</summary>
+        <div id="overrides"></div>
+        <div class="toolbar">
+          <button id="fillEdit" type="button">Copy selected headers</button>
+          <button id="resetEdit" type="button">Reset edits</button>
+        </div>
+        <label class="field">Raw headers (supports folded continuation lines, <code>Name: val</code> replace, <code>+Name: val</code> append, <code>-Name</code> remove)
+          <textarea id="rawHeaders" rows="3" placeholder="X-Custom: value&#10;+X-Multi: second&#10;-X-Unwanted"></textarea>
+        </label>
+        <div class="grid2">
+          <label>Thread <code>In-Reply-To</code> <input id="inReplyTo" type="text" placeholder="&lt;parent-msg-id@host&gt;"></label>
+          <label>Thread <code>References</code> <input id="references" type="text" placeholder="&lt;root@host&gt; &lt;parent@host&gt;"></label>
+          <label>List-Unsubscribe (RFC 8058) <input id="listUnsub" type="text" placeholder="&lt;https://example.org/unsub&gt;"></label>
+          <label>List-ID <input id="listId" type="text" placeholder="Team &lt;team.example.org&gt;"></label>
+        </div>
+        <div class="toolbar">
+          <button id="stitchThreadBtn" type="button">Use active message as parent</button>
+          <label><input id="addRePrefix" type="checkbox"> Add <code>Re:</code> prefix</label>
+          <label><input id="listUnsubPost" type="checkbox"> One-Click <code>List-Unsubscribe-Post</code></label>
+        </div>
+        <details>
+          <summary>Microsoft / Exchange Headers &amp; <code>winmail.dat</code> (TNEF) Unpacker</summary>
+          <div class="grid2">
+            <label>Importance <select id="msImportance"><option value="">(default)</option><option value="high">high (X-Priority: 1)</option><option value="normal">normal</option><option value="low">low (X-Priority: 5)</option></select></label>
+            <label>Sensitivity <select id="msSensitivity"><option value="">(none)</option><option value="Personal">Personal</option><option value="Private">Private</option><option value="Company-Confidential">Company-Confidential</option></select></label>
+            <label>Read Receipt (<code>Disposition-Notification-To</code>) <input id="msReadReceipt" type="text" placeholder="optional email"></label>
+            <label>Thread-Topic <input id="msThreadTopic" type="text" placeholder="optional"></label>
+          </div>
+          <div class="toolbar">
+            <input id="tnefFileInput" type="file" accept=".dat,.tnef" hidden>
+            <button id="unpackTnefBtn" type="button">Unpack winmail.dat (TNEF)</button>
+            <output id="tnefStatus" class="hint"></output>
+          </div>
+        </details>
+      </details>
+
+      <!-- Body Editor, Surgical MIME CRUD, Raw RFC 5322 -->
+      <details class="card" id="editingCard" open>
+        <summary>Body Composer (Markdown / HTML / AMP / iCal), Surgical MIME CRUD &amp; Raw Wire</summary>
+        <div class="toolbar">
+          <button id="startEdit" type="button">Body Editor</button>
+          <button id="startSurgicalEdit" type="button">Surgical MIME CRUD</button>
+          <button id="startRawEdit" type="button">Raw RFC 5322</button>
+          <button id="discardDraftBtn" type="button">Discard draft</button>
+        </div>
+
+        <div id="draftArea" hidden>
+          <div class="toolbar">
+            <label>Format <select id="format"><option value="plain">Plain text</option><option value="html">HTML</option><option value="markdown">Markdown</option></select></label>
+            <label>MD Theme <select id="mdTheme"><option value="clean">Clean</option><option value="editorial">Editorial</option><option value="terminal">Terminal</option><option value="minimal">Minimal</option></select></label>
+            <label>Structure <select id="mimeStructure"><option value="auto">auto</option><option value="plain-only">plain-only</option><option value="html-only">html-only</option><option value="multipart/alternative">multipart/alternative</option><option value="multipart/related">multipart/related</option></select></label>
+            <label>CTE <select id="bodyCte"><option value="auto">auto</option><option value="quoted-printable">quoted-printable</option><option value="base64">base64</option><option value="7bit">7bit</option><option value="8bit">8bit</option></select></label>
+            <label>Charset <input id="bodyCharset" type="text" value="UTF-8" style="width:6em"></label>
+            <label>Boundary <input id="boundaryPrefix" type="text" value="fr" style="width:5em"></label>
+            <button id="toRawEdit" type="button">→ Raw RFC 5322</button>
+          </div>
+          <textarea id="textEdit" rows="8" aria-label="Message body"></textarea>
+          <details>
+            <summary>Optional AMP HTML &amp; iCalendar Invite (<code>text/calendar</code>)</summary>
+            <label class="field">AMP HTML (<code>text/x-amp-html</code>)<textarea id="ampHtml" rows="3"></textarea></label>
+            <div class="grid2">
+              <label>Event Summary <input id="icsSummary" type="text" placeholder="Optional meeting invite"></label>
+              <label>Location <input id="icsLocation" type="text" placeholder="Room / URL"></label>
+              <label>Start <input id="icsStart" type="datetime-local"></label>
+              <label>End <input id="icsEnd" type="datetime-local"></label>
+            </div>
+          </details>
+          <div class="toolbar">
+            <label>Add attachments <input id="addFiles" type="file" multiple></label>
+            <label>Embed inline <code>cid:</code> image <input id="addInlineImg" type="file" accept="image/*"></label>
+          </div>
+          <div id="fileList"></div>
+          <div id="rendered"></div>
+        </div>
+
+        <div id="surgicalArea" hidden>
+          <div class="toolbar">
+            <select id="mimePartSel" style="flex:1" aria-label="Select MIME part"></select>
+            <button id="addMimePartBtn" type="button">+ Add part</button>
+            <button id="deleteMimePartBtn" type="button">Delete part</button>
+            <button id="toggleDispBtn" type="button">Toggle inline/att</button>
+            <button id="hexPartBtn" type="button">Hex dump</button>
+            <button id="surgicalToRaw" type="button">→ Raw</button>
+          </div>
+          <div class="grid2">
+            <label>Part Content-Type <input id="partCtEdit" type="text"></label>
+            <label>Part Content-ID <input id="partCidEdit" type="text"></label>
+            <label>Part CTE <select id="partCteEdit"><option value="auto">auto</option><option value="quoted-printable">quoted-printable</option><option value="base64">base64</option><option value="7bit">7bit</option><option value="8bit">8bit</option></select></label>
+            <label>Part Charset <input id="partCharsetEdit" type="text" placeholder="UTF-8"></label>
+          </div>
+          <div id="surgicalTextBox">
+            <textarea id="surgicalText" rows="9"></textarea>
+            <div class="toolbar">
+              <button id="applySurgicalText" type="button">Apply text &amp; part headers</button>
+            </div>
+          </div>
+          <div id="surgicalFileBox" hidden>
+            <p id="surgicalFileInfo" class="hint"></p>
+            <input id="surgicalFile" type="file" hidden>
+            <button id="replaceSurgicalFileBtn" type="button">Replace binary part</button>
+          </div>
+          <pre id="partHexOut" class="mono" hidden></pre>
+          <output id="surgicalStatus" class="hint"></output>
+        </div>
+
+        <div id="rawDraftArea" hidden>
+          <div class="toolbar">
+            <label><input id="rawPrependResent" type="checkbox"> Prepend Resent-*</label>
+            <label><input id="rawPassthrough" type="checkbox"> Raw wire passthrough (skip CRLF norm)</label>
+            <label><input id="expandBinaryTokens" type="checkbox"> Expand &gt;128KB binary</label>
+            <button id="applyHeadersToRaw" type="button">Apply headers</button>
+            <button id="saveRawEml" type="button">Save .eml</button>
+            <button id="resetRawEdit" type="button">Reset</button>
+          </div>
+          <textarea id="rawSourceEdit" rows="12"></textarea>
+          <output id="rawStats" class="hint"></output>
+        </div>
+      </details>
+
+      <!-- Compare / Wire Diff & Lint -->
+      <section id="comparison" class="card" hidden>
+        <div class="toolbar">
+          <select id="view"><option>Changes</option><option>Side by side</option><option>Outgoing</option><option>Original</option></select>
+          <input id="filter" type="search" placeholder="Filter headers">
+          <button id="downloadDiff" type="button">Export view</button>
+          <button id="dismissDiff" type="button">Close</button>
+        </div>
+        <p id="envelope" class="hint"></p>
+        <div id="raw"></div>
+      </section>
+      <div id="parts" class="card" hidden></div>
+    </div>
+  </section>
+
+  <!-- ================= TAB 2: TRANSPORT, PRINT & FAX ================= -->
+  <section role="tabpanel" id="panel-transport" aria-labelledby="tab-transport" hidden="until-found">
+    <div class="panel-inner">
+      <!-- Transport Mode & Relays -->
+      <div class="card">
+        <h3>Transport Mode, Direct Sockets, SOCKS5/Tor &amp; Microsoft / HTTPS / JMAP</h3>
+        <div class="grid2">
+          <label>Delivery Mode
+            <select id="transportMode">
+              <option value="smtp">TB SMTP / Direct TCPSocket Relay</option>
+              <option value="direct-mx">Direct-to-MX (no relay, DNS MX)</option>
+              <option value="jmap">HTTPS: JMAP (RFC 8620/8621)</option>
+              <option value="ms-graph">HTTPS: Microsoft Graph sendMail (Raw MIME)</option>
+              <option value="azure-acs">HTTPS: Azure Communication Services Email</option>
+              <option value="ses">HTTPS: Amazon SES v2 (SigV4 Raw)</option>
+              <option value="mailgun">HTTPS: Mailgun (messages.mime)</option>
+              <option value="postal">HTTPS: Postal Raw API</option>
+              <option value="webhook">HTTPS: Generic Raw Webhook</option>
+              <option value="phaxio">Fax API: Phaxio / Sinch</option>
+              <option value="telnyx-fax">Fax API: Telnyx Fax</option>
+            </select>
+          </label>
+          <label>SMTP Server / Saved Relay <select id="smtpServerSel"></select></label>
+          <label>Microsoft Preset <select id="msPresetSel"><option value="">(Choose M365 / Exchange preset)</option></select></label>
+          <label>Custom EHLO Hostname <input id="ehloHost" type="text" value="localhost"></label>
+        </div>
+
+        <div id="adHocBox" hidden>
+          <div class="grid2">
+            <label>Relay Name <input id="relayName" type="text"></label>
+            <label>Host <input id="relayHost" type="text" placeholder="smtp.example.org"></label>
+            <label>Port <input id="relayPort" type="number" value="587"></label>
+            <label>Security <select id="relaySecurity"><option value="2">STARTTLS</option><option value="3">SSL/TLS</option><option value="0">Plain</option></select></label>
+            <label>Protocol <select id="relayProtocol"><option value="ESMTP">ESMTP</option><option value="SMTP">SMTP</option><option value="LMTP">LMTP</option></select></label>
+            <label>AUTH <select id="relayAuthMethod"><option value="AUTO">AUTO</option><option value="PLAIN">PLAIN</option><option value="LOGIN">LOGIN</option><option value="CRAM-MD5">CRAM-MD5</option><option value="XOAUTH2">XOAUTH2</option><option value="NONE">NONE</option></select></label>
+            <label>Username <input id="relayUser" type="text"></label>
+            <label>Password / Token <input id="relayPass" type="password"></label>
+            <label>SOCKS5/Tor Proxy Host <input id="proxyHost" type="text" placeholder="optional 127.0.0.1"></label>
+            <label>Proxy Port <input id="proxyPort" type="number" placeholder="9050"></label>
+          </div>
+          <div class="toolbar">
+            <label><input id="useRequireTls" type="checkbox"> <code>REQUIRETLS</code></label>
+            <label><input id="useChunking" type="checkbox"> <code>BDAT</code> CHUNKING</label>
+            <label><input id="useDsn" type="checkbox"> Request <code>DSN</code></label>
+            <label><input id="keepBccWire" type="checkbox"> Keep <code>Bcc:</code> on wire (Expert)</label>
+            <button id="saveRelayBtn" type="button">Save relay</button>
+            <button id="deleteRelayBtn" type="button">Delete relay</button>
+            <button id="testRelayBtn" type="button">Test / Probe Relay</button>
+          </div>
+          <div class="toolbar">
+            <input id="probeCmd" type="text" placeholder="Optional probe command (e.g. VRFY user@domain, NOOP, HELP)" style="flex:1">
+          </div>
+          <output id="relayNotice" class="hint"></output>
+        </div>
+
+        <div id="httpBackendBox" hidden>
+          <div class="grid2">
+            <label>Endpoint / Session URL <input id="httpEndpoint" type="url" placeholder="https://..."></label>
+            <label>API Key / Access Token / Key ID <input id="httpApiKey" type="password"></label>
+            <label>Secret Key / Client Secret <input id="httpSecretKey" type="password"></label>
+            <label>Domain / Region / Tenant ID <input id="httpDomainRegion" type="text" placeholder="us-east-1 or tenant-id"></label>
+            <label>User / Client ID / Connection ID <input id="httpUserOrClient" type="text"></label>
+            <label>Fax Number (for Fax APIs) <input id="httpFaxNumber" type="text" placeholder="+15551234567"></label>
+          </div>
+          <div class="toolbar">
+            <label><input id="sesDkimGuard" type="checkbox" checked> SES: exclude volatile <code>message-id/date/return-path</code> from DKIM</label>
+            <label><input id="mgDisableTrack" type="checkbox" checked> Mailgun: force <code>o:tracking=no</code></label>
+            <label><input id="mgDisableDkim" type="checkbox"> Mailgun: <code>o:dkim=no</code></label>
+            <button id="grantHttpPermBtn" type="button">Grant HTTP/HTTPS permission</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Printer & Fax Studio -->
+      <details class="card" id="printFaxCard">
+        <summary>Printers, Fax &amp; LAN MFP Scan-to-Email Bridge (IPP / JetDirect 9100 / LPR 515 / RFC 3192)</summary>
+        <div class="grid2">
+          <label>IPP/IPPS Printer URI <input id="ippUri" type="text" placeholder="ipp://192.168.1.50:631/ipp/print"></label>
+          <label>Raw TCP Printer Host:Port <input id="rawPrintHost" type="text" placeholder="192.168.1.50:9100"></label>
+          <label>Copies <input id="ippCopies" type="number" min="1" value="1"></label>
+          <label>Sides <select id="ippSides"><option value="">default</option><option value="one-sided">one-sided</option><option value="two-sided-long-edge">two-sided-long-edge</option></select></label>
+        </div>
+        <div class="toolbar">
+          <button id="ippInfoBtn" type="button">Query IPP Printer</button>
+          <button id="ippPrintBtn" type="button">Print via IPP</button>
+          <button id="jetDirectPrintBtn" type="button">Print JetDirect 9100</button>
+          <button id="lprPrintBtn" type="button">Print LPR 515</button>
+          <select id="printVendorSel" aria-label="Email-to-Print preset"></select>
+          <button id="formatForPrintBtn" type="button">Format msg for Print</button>
+        </div>
+        <div class="grid2">
+          <label>Fax Gateway Preset <select id="faxPresetSel"></select></label>
+          <label>Fax Number <input id="faxNumberInput" type="text" placeholder="+1 555 123 4567"></label>
+          <label>Fax Custom Domain <input id="faxDomainInput" type="text" placeholder="optional gateway domain"></label>
+          <label>Cover Sheet To Name <input id="faxCoverTo" type="text" placeholder="optional cover sheet"></label>
+        </div>
+        <div class="toolbar">
+          <button id="formatForFaxBtn" type="button">Format &amp; Add Fax Recipient</button>
+          <label><input id="bridgeBindLan" type="checkbox"> Allow LAN bind (0.0.0.0) for MFP scanners/printers</label>
+          <input id="bridgePort" type="number" value="2525" style="width:5.5em" aria-label="Local SMTP port">
+          <button id="startBridgeBtn" type="button">Start Local SMTP Bridge</button>
+          <button id="stopBridgeBtn" type="button">Stop Bridge</button>
+          <button id="refreshCapturesBtn" type="button">Captures</button>
+        </div>
+        <output id="printFaxStatus" class="hint"></output>
+      </details>
+
+      <!-- Mail-Merge, Parallelism, Cron & Queue -->
+      <div class="card">
+        <h3>Mail-Merge (CSV/JSON), Parallelism, Jitter, Cron &amp; Persistent Queue</h3>
+        <div class="toolbar">
+          <label><input id="sendIndividual" type="checkbox"> Send individually</label>
+          <label><input id="individualSetTo" type="checkbox"> Replace visible <code>To:</code></label>
+          <label>Max conn <input id="maxConn" type="number" min="1" max="16" value="1" style="width:4em"></label>
+          <label>Delay min (s) <input id="delayMinSec" type="number" min="0" step="0.5" value="0" style="width:4.5em"></label>
+          <label>max (s) <input id="delayMaxSec" type="number" min="0" step="0.5" value="0" style="width:4.5em"></label>
+          <label>Undo (s) <input id="undoSec" type="number" min="0" value="0" style="width:4.5em"></label>
+          <label>Send at <input id="later" type="datetime-local"></label>
+          <label><input id="useBgQueue" type="checkbox" checked> Persistent IDB Queue</label>
+        </div>
+        <div class="toolbar">
+          <input id="mergeFileInput" type="file" accept=".csv,.json,.txt" hidden>
+          <button id="loadMergeBtn" type="button">Import CSV/JSON Merge</button>
+          <button id="mergePrevBtn" type="button">◀ Prev row</button>
+          <span id="mergeRowLabel" class="hint">No merge data</span>
+          <button id="mergeNextBtn" type="button">Next row ▶</button>
+          <button id="dryRunZipBtn" type="button">Dry-run export .zip</button>
+        </div>
+        <label class="field">Find &amp; Replace rules (<code>find =&gt; replace</code> or <code>/regex/gi =&gt; replace</code>)
+          <textarea id="findReplaceRules" rows="2"></textarea>
+        </label>
+        <div class="toolbar">
+          <select id="transformScope"><option value="both">Headers &amp; Body</option><option value="body">Body only</option><option value="headers">Headers only</option></select>
+          <input id="preset" list="names" placeholder="Preset name"><datalist id="names"></datalist>
+          <button id="savePresetBtn" type="button">Save preset</button>
+          <button id="loadPresetBtn" type="button">Load</button>
+          <button id="deletePresetBtn" type="button">Delete</button>
+          <input id="cronExpr" type="text" placeholder="Cron: 0 9 * * 1-5" style="width:11em">
+          <button id="saveCronBtn" type="button">Schedule Cron</button>
+          <output id="notice" class="hint"></output>
+        </div>
+        <div class="toolbar">
+          <strong>Background Queue</strong>
+          <button id="refreshQueueBtn" type="button">Refresh</button>
+          <button id="clearQueueBtn" type="button">Clear finished</button>
+        </div>
+        <div id="queueList"><span class="hint">No queued jobs.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TAB 3: CRYPTO, DNS & SCRUB ================= -->
+  <section role="tabpanel" id="panel-crypto" aria-labelledby="tab-crypto" hidden="until-found">
+    <div class="panel-inner">
+      <!-- DKIM / Dual-Sign / DKIM2 / ARC -->
+      <div class="card">
+        <h3>DKIM (RFC 6376/8463), Dual-Signing, DKIM2 (draft-12) &amp; ARC (RFC 8617)</h3>
+        <div class="toolbar">
+          <label><input id="dkimEnable" type="checkbox"> Sign with DKIM</label>
+          <select id="dkimProfileSel" aria-label="DKIM profile"></select>
+          <button id="saveDkimProfileBtn" type="button">Save profile</button>
+          <button id="deleteDkimProfileBtn" type="button">Delete</button>
+          <button id="genRsaBtn" type="button">Gen RSA-2048</button>
+          <button id="genEdBtn" type="button">Gen Ed25519</button>
+          <button id="testDkimBtn" type="button">Verify &amp; DNS TXT</button>
+        </div>
+        <div class="grid2">
+          <label>Profile Name <input id="dkimName" type="text"></label>
+          <label>Algorithm <select id="dkimAlgo"><option value="rsa-sha256">rsa-sha256</option><option value="ed25519-sha256">ed25519-sha256</option></select></label>
+          <label>Domain (<code>d=</code>) <input id="dkimDomain" type="text" placeholder="example.org"></label>
+          <label>Selector (<code>s=</code>) <input id="dkimSelector" type="text" placeholder="s1"></label>
+          <label>Canonicalization (<code>c=</code>) <select id="dkimCanon"><option>relaxed/relaxed</option><option>simple/simple</option><option>relaxed/simple</option><option>simple/relaxed</option></select></label>
+          <label>Headers (<code>h=</code>, supports oversign e.g. <code>from:from</code>) <input id="dkimHeaders" type="text" value="from:to:cc:subject:date:message-id:reply-to:mime-version:content-type"></label>
+        </div>
+        <label class="field">DKIM Private Key PEM <textarea id="dkimKey" rows="3"></textarea></label>
+        <div class="toolbar">
+          <label><input id="dkim2Enable" type="checkbox"> Also sign DKIM2 (draft-12)</label>
+          <label><input id="arcEnable" type="checkbox"> Seal with ARC (RFC 8617)</label>
+          <input id="arcCustomAr" type="text" placeholder="Expert custom AR (optional)" style="flex:1">
+          <output id="dkimNotice" class="hint"></output>
+        </div>
+      </div>
+
+      <!-- OpenPGP v6 & S/MIME CMS -->
+      <details class="card">
+        <summary>OpenPGP v6 (RFC 9580 / PGP/MIME) &amp; S/MIME CMS (RFC 5652)</summary>
+        <div class="toolbar">
+          <label><input id="pgpSignEnable" type="checkbox"> Sign PGP/MIME</label>
+          <label><input id="pgpEncryptEnable" type="checkbox"> Encrypt PGP/MIME</label>
+          <button id="genPgpBtn" type="button">Generate PGP Key</button>
+          <input id="pgpPass" type="password" placeholder="PGP passphrase" style="width:11em">
+          <label><input id="smimeSignEnable" type="checkbox"> Sign S/MIME CMS</label>
+        </div>
+        <div class="grid2">
+          <label>PGP Private Key (armored) <textarea id="pgpPrivKey" rows="2"></textarea></label>
+          <label>PGP Recipient Public Key(s) <textarea id="pgpPubKey" rows="2"></textarea></label>
+          <label>S/MIME Cert PEM <textarea id="smimeCertPem" rows="2"></textarea></label>
+          <label>S/MIME Private Key PEM <textarea id="smimeKeyPem" rows="2"></textarea></label>
+        </div>
+        <output id="pgpSmimeStatus" class="hint"></output>
+      </details>
+
+      <!-- DNS X-Ray & Inbound Forensics -->
+      <div class="card">
+        <h3>Native OS DNS X-Ray (RFC 9989 DMARCbis, SPF-10, BIMI, MTA-STS, DANE) &amp; Forensics</h3>
+        <div class="toolbar">
+          <button id="dnsCheckBtn" type="button">Run Full DNS X-Ray</button>
+          <input id="customDohUrl" type="url" placeholder="Optional custom DoH URL (default = native OS DNS.sys.mjs)" style="flex:1">
+          <button id="verifyInboundBtn" type="button">Verify Inbound DKIM/ARC</button>
+          <button id="forensicsBtn" type="button">Received Hop Waterfall</button>
+        </div>
+        <div id="dnsResults" hidden></div>
+        <pre id="forensicsOut" class="mono" hidden></pre>
+      </div>
+
+      <!-- Custom DNS / DMARC / SPF / DKIM Studio -->
+      <details class="card" id="dnsStudioCard">
+        <summary>Custom DNS / SPF / DMARCbis / DKIM Adjuster, Simulator, Propagation &amp; Live Publisher</summary>
+        <div class="grid2">
+          <label>DNS Studio Domain <input id="dnsStudioDomain" type="text" placeholder="example.org (blank = active From/DKIM)"></label>
+          <label>Custom TCP/DoT Nameserver <input id="dnsTcpHost" type="text" placeholder="host:53 or host:853 (optional)"></label>
+          <label>Propagation Resolvers (comma/newline URLs or host:port) <input id="dnsPropResolvers" type="text" placeholder="https://doh1.example/dns-query, 192.0.2.53:53"></label>
+          <label>Sending IP (SPF / FCrDNS / DNSBL) <input id="dnsSendIp" type="text" placeholder="203.0.113.10 or 2001:db8::1"></label>
+        </div>
+        <div class="toolbar">
+          <label><input id="dnsTcpTls" type="checkbox"> Use DoT (TLS 853)</label>
+          <input id="dnsPropName" type="text" placeholder="Record name (blank = domain)" style="width:14em">
+          <select id="dnsPropType" aria-label="Propagation record type"><option>TXT</option><option>MX</option><option>A</option><option>AAAA</option><option>TLSA</option></select>
+          <button id="dnsPropBtn" type="button">Propagation Diff</button>
+          <input id="dnsBlZones" type="text" placeholder="User DNSBL zones (optional)" style="flex:1">
+          <button id="dnsFcrBtn" type="button">FCrDNS / DNSBL</button>
+        </div>
+
+        <details>
+          <summary>SPF Adjuster, Linter, Flattener &amp; IP Simulator</summary>
+          <label class="field">SPF Record <input id="spfDraftInput" type="text" placeholder="v=spf1 include:_spf.example ~all"></label>
+          <div class="toolbar">
+            <input id="spfMechInput" type="text" placeholder="Mechanism (e.g. include:x or ip4:1.2.3.4)" style="flex:1">
+            <select id="spfAllSel" aria-label="SPF all qualifier"><option value="">keep all</option><option value="-">-all</option><option value="~">~all</option><option value="?">?all</option></select>
+            <button id="spfLoadBtn" type="button">Load</button>
+            <button id="spfAddMechBtn" type="button">Add</button>
+            <button id="spfRemoveMechBtn" type="button">Remove</button>
+            <button id="spfLintBtn" type="button">Lint</button>
+            <button id="spfFlattenBtn" type="button">Flatten</button>
+            <button id="spfSimBtn" type="button">Simulate IP</button>
+          </div>
+        </details>
+
+        <details>
+          <summary>DMARCbis (RFC 9989) Adjuster, What-If Simulator &amp; RUA XML Analyzer</summary>
+          <div class="grid2">
+            <label>Policy (<code>p=</code>) <select id="dmarcP"><option>none</option><option>quarantine</option><option>reject</option></select></label>
+            <label>Subdomain (<code>sp=</code>) <select id="dmarcSp"><option value="">(inherit)</option><option>none</option><option>quarantine</option><option>reject</option></select></label>
+            <label>Non-existent (<code>np=</code>) <select id="dmarcNp"><option value="">(inherit)</option><option>none</option><option>quarantine</option><option>reject</option></select></label>
+            <label>PSD (<code>psd=</code>) <select id="dmarcPsd"><option value="u">u (default)</option><option value="n">n (org domain)</option><option value="y">y (public suffix)</option></select></label>
+            <label>adkim <select id="dmarcAdkim"><option value="r">r (relaxed)</option><option value="s">s (strict)</option></select></label>
+            <label>aspf <select id="dmarcAspf"><option value="r">r (relaxed)</option><option value="s">s (strict)</option></select></label>
+            <label>Failure options (<code>fo=</code>) <input id="dmarcFo" type="text" placeholder="0 or 1 or d:s"></label>
+            <label>Auth methods (<code>auth=</code>) <input id="dmarcAuth" type="text" placeholder="optional (e.g. dkim2)"></label>
+            <label>Aggregate reports (<code>rua=</code>) <input id="dmarcRua" type="text" placeholder="mailto:dmarc@example.org"></label>
+            <label>Forensic reports (<code>ruf=</code>) <input id="dmarcRuf" type="text" placeholder="optional"></label>
+          </div>
+          <label class="field">DMARC Record <input id="dmarcDraftInput" type="text" placeholder="v=DMARC1; p=none; ..."></label>
+          <div class="toolbar">
+            <label><input id="dmarcT" type="checkbox"> <code>t=y</code> (testing mode)</label>
+            <label><input id="dmarcStripHistoric" type="checkbox" checked> Strip historic <code>pct/rf/ri</code></label>
+            <button id="dmarcLoadBtn" type="button">Load</button>
+            <button id="dmarcBuildBtn" type="button">Build &amp; Lint</button>
+            <button id="dmarcExtRuaBtn" type="button">Check External RUA</button>
+            <button id="dmarcSimBtn" type="button">What-If Simulate</button>
+            <input id="ruaFileInput" type="file" accept=".xml,.gz" hidden>
+            <button id="ruaAnalyzeBtn" type="button">Analyze RUA .xml/.gz</button>
+          </div>
+        </details>
+
+        <details>
+          <summary>DKIM Auditor, Selector Scanner, Rotation, Companion Records &amp; Zone Export</summary>
+          <div class="toolbar">
+            <input id="dkimScanSelectors" type="text" placeholder="Custom selectors (blank = 24 common)" style="flex:1">
+            <button id="dkimScanBtn" type="button">Scan Selectors</button>
+            <button id="dkimAuditLocalBtn" type="button">Audit Local Key</button>
+            <input id="dkimRotOld" type="text" placeholder="old sel" style="width:6em">
+            <input id="dkimRotNew" type="text" placeholder="new sel" style="width:6em">
+            <button id="dkimRotPlanBtn" type="button">Plan Rotation</button>
+            <button id="dkimRevokeBtn" type="button">Revoke TXT</button>
+          </div>
+          <div class="grid2">
+            <label>MTA-STS Mode <select id="mtaStsMode"><option>testing</option><option>enforce</option><option>none</option></select></label>
+            <label>MTA-STS MX Patterns <input id="mtaStsMx" type="text" placeholder="mail.example.org, *.example.org"></label>
+            <label>TLS-RPT <code>rua=</code> <input id="tlsRptRua" type="text" placeholder="mailto:tls@example.org"></label>
+            <label>BIMI Logo SVG URL <input id="bimiLogo" type="url" placeholder="https://example.org/logo.svg"></label>
+            <label>BIMI VMC URL (optional) <input id="bimiVmc" type="url" placeholder="https://example.org/vmc.pem"></label>
+            <label>DANE TLSA Host <input id="daneHost" type="text" placeholder="mail.example.org"></label>
+          </div>
+          <label class="field">DANE X.509 Cert PEM <textarea id="daneCertPem" rows="2" placeholder="-----BEGIN CERTIFICATE-----"></textarea></label>
+          <div class="toolbar">
+            <button id="buildBundleBtn" type="button">Build Companion Bundle</button>
+            <select id="zoneExportFmt" aria-label="Zone export format"><option value="bind">BIND .zone</option><option value="json">JSON</option><option value="terraform">Terraform</option><option value="markdown">Markdown</option></select>
+            <button id="zoneExportBtn" type="button">Export Zone Records</button>
+          </div>
+        </details>
+
+        <details>
+          <summary>Live DNS Publisher (Dry-Run Diff + Push)</summary>
+          <div class="grid2">
+            <label>Provider <select id="dnsPubProvider"><option value="webhook">Generic Webhook</option><option value="cloudflare">Cloudflare API</option><option value="powerdns">PowerDNS</option><option value="desec">deSEC</option></select></label>
+            <label>Zone / Zone ID <input id="dnsPubZone" type="text" placeholder="example.org or CF Zone ID"></label>
+            <label>Record Name <input id="dnsPubName" type="text" placeholder="_dmarc.example.org"></label>
+            <label>API URL (PowerDNS / Webhook) <input id="dnsPubUrl" type="url" placeholder="https://..."></label>
+            <label>API Token / Key <input id="dnsPubToken" type="password"></label>
+            <label>TXT Value <input id="dnsPubValue" type="text" placeholder="v=DMARC1; p=none"></label>
+          </div>
+          <div class="toolbar">
+            <button id="dnsPubDryRunBtn" type="button">Dry-Run Diff</button>
+            <button id="dnsPubPushBtn" type="button">Publish Record</button>
+          </div>
+        </details>
+
+        <pre id="dnsStudioOut" class="mono"></pre>
+      </details>
+
+      <!-- Privacy, Canary & EXIF Scrubber -->
+      <div class="card">
+        <h3>Forensic Scrubber (Headers, Zero-Width Canaries, Tracking Links &amp; ICC-Safe EXIF/Office)</h3>
+        <div class="toolbar">
+          <label><input id="scrubTbInternal" type="checkbox" checked> TB-internal headers</label>
+          <label><input id="scrubMbox" type="checkbox" checked> Mbox/bookkeeping</label>
+          <label><input id="keepTransport" type="checkbox"> Keep Transport/DKIM</label>
+          <label><input id="scrubReceived" type="checkbox"> Strip Trace (Received/ARC/A-R)</label>
+          <label><input id="scrubClient" type="checkbox"> Strip User-Agent/X-Mailer</label>
+          <label><input id="scrubPixels" type="checkbox"> Strip tracking pixels</label>
+          <label><input id="scrubUtm" type="checkbox"> Strip UTM params</label>
+          <label><input id="scrubUnwrap" type="checkbox"> Unwrap SafeLinks/Proofpoint</label>
+          <label><input id="scrubCanaries" type="checkbox"> Strip zero-width/Tag/Bidi/hidden</label>
+          <label><input id="scrubExif" type="checkbox"> Strip EXIF/Office metadata</label>
+          <label><input id="keepExifOrient" type="checkbox"> Keep Orientation</label>
+          <label><input id="scrubMid" type="checkbox"> Regen Message-ID</label>
+          <input id="scrubMidDomain" type="text" placeholder="Message-ID domain" style="width:11em">
+          <button id="scanCanaryBtn" type="button">Scan Canaries</button>
+        </div>
+        <output id="canaryOut" class="hint"></output>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TAB 4: AUTOMATION & AUDIT ================= -->
+  <section role="tabpanel" id="panel-automation" aria-labelledby="tab-automation" hidden="until-found">
+    <div class="panel-inner">
+      <div class="card">
+        <h3>Pipeline Hook Scripting Engine (Web Worker Sandbox Default)</h3>
+        <div class="toolbar">
+          <select id="hookEventSel">
+            <option value="beforeBuild">beforeBuild</option>
+            <option value="buildHeaders">buildHeaders</option>
+            <option value="buildBody">buildBody</option>
+            <option value="afterBuild">afterBuild</option>
+            <option value="perRecipient">perRecipient</option>
+            <option value="beforeQueue">beforeQueue</option>
+          </select>
+          <select id="hookExampleSel" aria-label="Example scripts"></select>
+          <label><input id="hookFullTrust" type="checkbox"> Full-Trust mode (messenger.* access)</label>
+          <button id="testHookBtn" type="button">Test Hook</button>
+          <button id="saveHookBtn" type="button">Save Hook</button>
+        </div>
+        <textarea id="hookCode" rows="5" placeholder="return msg;"></textarea>
+        <output id="hookOut" class="hint"></output>
+      </div>
+
+      <div class="card">
+        <h3>Interactive JS REPL Console (<code>window.freeredirect</code>) &amp; Blueprints</h3>
+        <div class="toolbar">
+          <input id="replInput" type="text" placeholder="e.g. freeredirect.getState()" style="flex:1">
+          <button id="replRunBtn" type="button">Run</button>
+          <button id="exportBlueprintBtn" type="button">Export .frjob.json</button>
+          <input id="importBlueprintFile" type="file" accept=".json" hidden>
+          <button id="importBlueprintBtn" type="button">Import Blueprint</button>
+        </div>
+        <pre id="replOut" class="mono" hidden></pre>
+      </div>
+
+      <div class="card">
+        <h3>Watch Folder, Native CLI Daemon &amp; Passphrase Vault</h3>
+        <div class="toolbar">
+          <button id="pickWatchBtn" type="button">Pick Watch Folder</button>
+          <input id="watchPath" type="text" placeholder="/path/to/watch" style="flex:1">
+          <button id="enableWatchBtn" type="button">Enable Watch</button>
+          <button id="connectDaemonBtn" type="button">Connect CLI Daemon</button>
+          <input id="vaultPass" type="password" placeholder="Vault passphrase" style="width:11em">
+          <button id="lockVaultBtn" type="button">Lock Secrets</button>
+          <button id="unlockVaultBtn" type="button">Unlock Vault</button>
+        </div>
+        <output id="autoStatus" class="hint"></output>
+      </div>
+
+      <div class="card">
+        <h3>Hash-Chained Audit Log, Wire Transcripts &amp; Bcc-SMTP Deliverability Report</h3>
+        <div class="toolbar">
+          <button id="refreshAuditBtn" type="button">Refresh Audit Log</button>
+          <button id="verifyAuditBtn" type="button">Verify Hash Chain</button>
+          <input id="bccCheckMid" type="text" placeholder="Header Message-ID for Bcc verdict" style="flex:1">
+          <button id="checkDeliverabilityBtn" type="button">Check Bcc Verdict</button>
+        </div>
+        <pre id="diagnosticsOut" class="mono"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lint Alerts & Send Footer -->
+  <div id="lintOutput" hidden></div>
+  <output id="problem" role="alert" class="err"></output>
+  <output id="sendDiagnostics" class="hint"></output>
+
+  <footer id="sendFooter">
+    <button id="addressOK" type="button" class="primary" disabled>__MSG_send__</button>
+    <button id="addressCANCEL" type="button">__MSG_cancel__</button>
+    <label><input id="closeonsuccess" type="checkbox"> __MSG_closeonsuccess__</label>
+    <span id="hiddenbox" style="display:none"><label>__MSG_delay__ <input id="delay" type="text" size="2"></label></span>
+  </footer>
+
+  <!-- Native Modal Dialogs (per Modern Web Guidance: NO role="dialog" / aria-modal) -->
+  <dialog id="waitbox" aria-labelledby="waitbox-title">
+    <h2 id="waitbox-title">Waiting to send</h2>
+    <p id="waitinfo"></p>
+    <p id="timer"></p>
+    <form method="dialog" class="toolbar">
+      <button id="stopwait" value="cancel" autofocus>Undo</button>
+      <button id="now" value="send" class="primary">Send now</button>
+    </form>
+  </dialog>
+
+  <dialog id="cmdPalette" closedby="any" aria-labelledby="palette-title">
+    <h2 id="palette-title" style="margin:0 0 8px;font-size:15px">Command Palette (Ctrl+K)</h2>
+    <input id="paletteSearch" type="search" placeholder="Type a command or action..." autofocus style="width:100%">
+    <div id="paletteList" class="palette-list"></div>
+  </dialog>
+
+  <div id="tooltip"></div>
+  <script type="module" src="smr_addresses.js"></script>
+</body>
+</html>
