@@ -14,15 +14,18 @@ while IFS= read -r f; do
 done < <(find . -maxdepth 3 \( -name '*.js' -o -name '*.mjs' \) -not -path './vendor/*' -not -path './.venv/*' -not -path './dist/*' -not -path './.git/*' | sort)
 echo "PASSED: node --check ($CHECK_COUNT files)"
 
-echo "=== [2/5] Python syntax check (CLI, MCP server, tests) ==="
-python3 -m py_compile cli/freeredirect_host.py cli/freeredirect_cli.py cli/freeredirect_mcp.py tests/cross_verify_python.py
-rm -rf cli/__pycache__ tests/__pycache__
-echo "PASSED: py_compile (4 Python files)"
+echo "=== [2/6] Python syntax check (CLI, MCP server, tests, live harness) ==="
+python3 -m py_compile cli/freeredirect_host.py cli/freeredirect_cli.py cli/freeredirect_mcp.py tests/cross_verify_python.py scripts/test_live_thunderbird.py
+rm -rf cli/__pycache__ tests/__pycache__ scripts/__pycache__
+echo "PASSED: py_compile (5 Python files)"
 
-echo "=== [3/5] Node.js test suite (unit, integration, agent/MCP, contracts, Freedom Gates) ==="
+echo "=== [3/6] Codebase map zero-drift check ==="
+node scripts/check_map.mjs
+
+echo "=== [4/6] Node.js test suite (unit, integration, agent/MCP, workflows, contracts, Freedom Gates) ==="
 node --test tests/*.test.mjs
 
-echo "=== [4/5] Python dkimpy cross-verification ==="
+echo "=== [5/6] Python dkimpy cross-verification ==="
 PY_BIN=""
 if [[ -x ".venv/bin/python" ]]; then
   PY_BIN=".venv/bin/python"
@@ -35,7 +38,7 @@ else
   echo "SKIPPED: dkimpy not installed in PATH or .venv (install with: pip install dkimpy pynacl authres dnspython)"
 fi
 
-echo "=== [5/5] Clean XPI build & exclusion audit ==="
+echo "=== [6/6] Clean XPI build & exclusion audit ==="
 mkdir -p dist
 rm -f dist/FreeRedirect-5.0.0.xpi dist/FreeRedirect-5.0.0-full.zip
 zip -r -q dist/FreeRedirect-5.0.0.xpi \
@@ -46,12 +49,12 @@ zip -r -q dist/FreeRedirect-5.0.0.xpi \
   lib ui skin vendor _locales \
   -x '*.pyc' '*/__pycache__/*'
 zip -r -q dist/FreeRedirect-5.0.0-full.zip . \
-  -x '.venv/*' 'dist/*' '.git/*' '*/__pycache__/*' '*.pyc'
+  -x '.venv/*' '.cache/*' 'dist/*' '.git/*' '*/__pycache__/*' '*.pyc'
 
 unzip -t dist/FreeRedirect-5.0.0.xpi >/dev/null
 unzip -t dist/FreeRedirect-5.0.0-full.zip >/dev/null
 unzip -l dist/FreeRedirect-5.0.0.xpi | awk '{print $4}' | grep -q '^manifest.json$'
-if unzip -l dist/FreeRedirect-5.0.0.xpi | awk '{print $4}' | grep -Eq '^(tests|docs|cli|scripts|skills|\.venv|\.github|\.git|README\.md|AGENTS\.md|llms\.txt|CHANGELOG\.md|FreeRedirect-Master-Plan)'; then
+if unzip -l dist/FreeRedirect-5.0.0.xpi | awk '{print $4}' | grep -Eq '^(tests|docs|cli|scripts|skills|\.agents|\.cache|\.venv|\.github|\.git|README\.md|AGENTS\.md|llms\.txt|CHANGELOG\.md|FreeRedirect-Master-Plan)'; then
   echo "ERROR: Forbidden dev/doc/test/skill path leaked into XPI!" >&2
   exit 1
 fi

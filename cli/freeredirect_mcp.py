@@ -6,12 +6,12 @@ Speaks standard MCP (2024-11-05 / 2025-03-26) over newline-delimited JSON-RPC on
 with ZERO external Python packages.
 
 Exposes:
-  - 11 pure headless FreeRedirect tools via `node cli/freeredirect_agent_bridge.mjs`
+  - 16 pure headless FreeRedirect tools via `node cli/freeredirect_agent_bridge.mjs`
     (works even when Thunderbird is NOT running!)
-  - 7 live Thunderbird daemon tools via the 0600 bearer-authenticated Unix socket
-    (dry_run=True safety default on `tb_send_job`)
-  - 6 MCP Resources (codebase map, DNS Studio guide, Printer/Fax/M365 guide, Security charter, schema, manifest)
-  - 4 MCP Prompts (craft-authenticated-email, audit-domain-dns, scrub-and-redirect, setup-mfp-bridge)
+  - 12 live Thunderbird daemon tools via the 0600 bearer-authenticated Unix socket
+    (dry_run=True safety default on `tb_send_job` and `tb_import_config`)
+  - 10 MCP Resources (docs, curated references, schema, manifest)
+  - 5 MCP Prompts (incl. run-durable-email-workflow)
 
 Example Claude Desktop / Cursor / Antigravity MCP config:
   {
@@ -45,6 +45,11 @@ LIVE_TB_TOOLS = [
     {
         "name": "tb_status",
         "description": "Query live Thunderbird FreeRedirect daemon status, version, Experiment API availability, and queue length.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "tb_capabilities",
+        "description": "Query live Thunderbird Experiment API capabilities (nativeDns, tcpSocket, socks5Proxy, serverSocket, watchFolder, directMx) and IndexedDB storage backend.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
@@ -95,6 +100,42 @@ LIVE_TB_TOOLS = [
             "required": ["data"],
         },
     },
+    {
+        "name": "tb_audit_list",
+        "description": "List tamper-evident SHA-256 hash-chained audit receipts from Thunderbird's IndexedDB store.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "tb_audit_verify",
+        "description": "Cryptographically verify integrity of the SHA-256 hash-chained audit log in Thunderbird.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "tb_probe_relay",
+        "description": "Probe an SMTP relay via Thunderbird's privileged TCPSocket/SOCKS5 adapter and return the full wire EHLO/TLS/AUTH transcript.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "host": {"type": "string"},
+                "port": {"type": "number", "default": 587},
+                "tlsMode": {"type": "string", "default": "starttls"},
+                "ehloHost": {"type": "string"},
+                "proxy": {"type": "object"},
+            },
+            "required": ["host"],
+        },
+    },
+    {
+        "name": "tb_mfp_bridge",
+        "description": "Control Thunderbird's embedded LAN MFP/printer/scanner SMTP capture bridge (start, stop, captures, clear).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["start", "stop", "captures", "clear"], "default": "captures"},
+                "options": {"type": "object", "description": "Start options ({ port, bindLan, allowedIps, authUser, authPass })"},
+            },
+        },
+    },
 ]
 
 MCP_RESOURCES = [
@@ -102,6 +143,10 @@ MCP_RESOURCES = [
     ("freeredirect://docs/dns-studio", "Custom DNS, DMARCbis, SPF & DKIM Studio Guide", "docs/DNS_STUDIO.md", "text/markdown"),
     ("freeredirect://docs/printer-fax-microsoft", "Printers, Fax & Microsoft Ecosystem Guide", "docs/PRINTER_FAX_MICROSOFT.md", "text/markdown"),
     ("freeredirect://docs/security-and-freedom", "Security, Privacy & Freedom Charter", "docs/SECURITY_AND_FREEDOM.md", "text/markdown"),
+    ("freeredirect://references/thunderbird-dual-track", "Thunderbird 128-162 Dual-Track API Digest", "docs/references/thunderbird-dual-track.md", "text/markdown"),
+    ("freeredirect://references/microsoft-mail-apis", "Microsoft Graph, HVE, ACS & TNEF Digest", "docs/references/microsoft-mail-apis.md", "text/markdown"),
+    ("freeredirect://references/mozilla-gecko-modern-web", "Mozilla Gecko 128-162 Modern Web Platform Digest", "docs/references/mozilla-gecko-modern-web.md", "text/markdown"),
+    ("freeredirect://references/email-standards-rfcs", "Email & Crypto RFCs Digest (Dec 2026)", "docs/references/email-standards-rfcs.md", "text/markdown"),
     ("freeredirect://schema/experiment-api", "Thunderbird Experiment API Schema", "schema.json", "application/json"),
     ("freeredirect://manifest", "FreeRedirect Extension Manifest", "manifest.json", "application/json"),
 ]
@@ -137,6 +182,14 @@ MCP_PROMPTS = [
         "description": "Walk through configuring FreeRedirect's LAN MFP/Printer/Scanner SMTP bridge with auto-scrub and DKIM re-signing.",
         "arguments": [
             {"name": "printer_ip", "description": "Allowed LAN printer/MFP IP address", "required": False},
+        ],
+    },
+    {
+        "name": "run-durable-email-workflow",
+        "description": "Execute a checkpointed, pause/resume durable email workflow using run_workflow (stealth-redirect-and-sign, forensic-scrub-and-lint, dns-full-domain-audit, or print-or-fax-package).",
+        "arguments": [
+            {"name": "preset", "description": "Workflow preset name", "required": True},
+            {"name": "to", "description": "Optional target recipient address", "required": False},
         ],
     },
 ]
@@ -177,6 +230,8 @@ def call_live_tb_tool(name, args):
     a = args or {}
     if name == "tb_status":
         return freeredirect_cli.rpc("status")
+    if name == "tb_capabilities":
+        return freeredirect_cli.rpc("capabilities")
     if name == "tb_queue_list":
         return freeredirect_cli.rpc("queue")
     if name == "tb_queue_drain":
@@ -202,6 +257,14 @@ def call_live_tb_tool(name, args):
         if a.get("dry_run", True):
             return {"ok": True, "dryRun": True, "keys": sorted(data.keys()), "note": "Dry-run only. Re-call with dry_run=false to apply."}
         return freeredirect_cli.rpc("import", {"data": data})
+    if name == "tb_audit_list":
+        return freeredirect_cli.rpc("audit")
+    if name == "tb_audit_verify":
+        return freeredirect_cli.rpc("verify_audit")
+    if name == "tb_probe_relay":
+        return freeredirect_cli.rpc("probe_relay", a)
+    if name == "tb_mfp_bridge":
+        return freeredirect_cli.rpc("mfp_bridge", a)
     raise ValueError(f"Unknown live Thunderbird tool: {name}")
 
 
@@ -318,6 +381,14 @@ def handle_request(req):
             msg = (
                 f"Read resource `freeredirect://docs/printer-fax-microsoft` and produce a step-by-step setup "
                 f"for FreeRedirect's LAN MFP SMTP bridge restricted to `{ip}` with 2-step AUTH PLAIN and DKIM re-signing."
+            )
+        elif name == "run-durable-email-workflow":
+            preset = a.get("preset", "stealth-redirect-and-sign")
+            to_addr = a.get("to", "")
+            msg = (
+                f"Run `run_workflow` with `preset: \"{preset}\"`"
+                + (f" and `params: {{ \"to\": \"{to_addr}\", \"pauseForApproval\": true }}`" if to_addr else "")
+                + ". Inspect the returned checkpoint and final RFC 5322 bytes before resuming or calling `tb_send_job`."
             )
         else:
             return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": f"Unknown prompt: {name}"}}

@@ -632,12 +632,13 @@
       </div>
 
       <div class="card">
-        <h3>Agentic Copilot (BYO Local Ollama / OpenAI / Anthropic Tool Loop — Human-in-the-Loop)</h3>
+        <h3>Agentic Copilot (BYO Local Ollama / OpenAI / Anthropic / Gemini Tool Loop — Human-in-the-Loop)</h3>
         <div class="grid2">
           <label>Provider
             <select id="agentProvider">
               <option value="openai">OpenAI-compatible (Ollama / LM Studio / vLLM / OpenAI)</option>
               <option value="anthropic">Anthropic Messages API</option>
+              <option value="gemini">Google Gemini API (BYO Endpoint)</option>
             </select>
           </label>
           <label>Model <input id="agentModel" type="text" placeholder="e.g. qwen2.5:14b or llama3.2"></label>

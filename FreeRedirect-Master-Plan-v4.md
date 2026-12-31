@@ -65,7 +65,7 @@ Every remaining client-side restriction from v3.0 and legacy 3.5.x was audited a
 - `smr_background.js` (mutex-locked IndexedDB queue, crash recovery `sending -> interrupted`, `IdentityTargetPool`, Cron, Watch Folder, MFP bridge, compose handoff, native daemon)
 - `smr_addresses.html/.css/.js` + `ui/{preflight,palette,tab_compose,tab_transport,tab_crypto,tab_dns_studio,tab_automation}.js` (4-tab Modern Web Guidance workbench + Custom DNS Studio)
 - `smr_options.html/.js` + `profiles.js`
-- `lib/` (30 pure ES modules): `strip_rules`, `errors`, `dkim`, `dkim2`, `arc`, `dkim_verify`, `pgp`, `smime`, `vault`, `dns_check`, `dns_wire`, `dns_studio`, `dns_publish`, `mime_tools`, `markdown`, `calendar`, `exif_strip`, `canary_scrub`, `forensics`, `lint`, `printer_fax`, `smtp_wire`, `http_transport`, `routing`, `merge`, `zip_writer`, `cron`, `hooks`, `storage_idb`, `report`
+- `lib/` (32 pure ES modules): `strip_rules`, `errors`, `dkim`, `dkim2`, `arc`, `dkim_verify`, `pgp`, `smime`, `vault`, `dns_check`, `dns_wire`, `dns_studio`, `dns_publish`, `mime_tools`, `markdown`, `calendar`, `exif_strip`, `canary_scrub`, `forensics`, `lint`, `printer_fax`, `smtp_wire`, `http_transport`, `routing`, `merge`, `zip_writer`, `cron`, `hooks`, `workflow`, `agent`, `storage_idb`, `report`
 - `vendor/openpgp.min.mjs` (`openpgp@6.4.0`, `LGPL-3.0+`)
-- `cli/` (`freeredirect_host.py`, `freeredirect_cli.py`, `freeredirect_host.json`, `install_native_host.sh`)
-- `tests/` (8 automated suites + Python `dkimpy 1.1.8` cross-verifier)
+- `cli/` (`freeredirect_host.py`, `freeredirect_cli.py`, `freeredirect_mcp.py`, `freeredirect_agent_bridge.mjs`, `freeredirect_host.json`, `install_native_host.sh`)
+- `tests/` (10 Node.js suites + Python `dkimpy 1.1.8` cross-verifier) + `scripts/test_live_thunderbird.py`

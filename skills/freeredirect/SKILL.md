@@ -1,40 +1,36 @@
 ---
 name: freeredirect
-description: Use FreeRedirect 5.0's pure-ESM tools, headless CLI, or stdio MCP server to craft RFC 5322 emails, perform surgical MIME/header edits, scrub trace/canary/EXIF metadata, lint/DKIM-sign messages, engineer SPF/DMARCbis (RFC 9989)/DKIM/DANE DNS records, format for print/fax, or drive Thunderbird's persistent send queue.
+description: Use FreeRedirect 5.0's 16 pure-ESM tools, durable workflow engine, headless CLI, or 28-tool stdio MCP server to craft RFC 5322 emails, perform surgical MIME/header edits, scrub trace/canary/EXIF metadata, unpack TNEF winmail.dat, verify/sign DKIM/DKIM2/ARC/OpenPGP/S-MIME, engineer SPF/DMARCbis (RFC 9989)/DKIM/DANE DNS records, format for print/fax, or drive Thunderbird's persistent send queue.
 ---
 
 # FreeRedirect 5.0 Agent Skill
 
 ## When to Use
-- Crafting, linting, scrubbing, inspecting forensics on, or DKIM-signing raw RFC 5322 `.eml` messages.
+- Crafting, linting, scrubbing, inspecting forensics on, or DKIM/DKIM2/ARC/OpenPGP/S-MIME signing and verifying raw RFC 5322 `.eml` messages.
 - Executing clean stealth redirects (stripping `Resent-*`, `Received`, `Return-Path`, `Delivered-To`, `X-Original-To`, `DKIM-Signature`, regenerating `Message-ID`, replacing `To`/`Date`/body).
+- Surgical MIME CRUD (`surgical_mime`), `winmail.dat` TNEF unpacking (`unpack_tnef`), and durable checkpointed pause/resume workflows (`run_workflow`).
 - Auditing or generating SPF, DMARCbis (RFC 9989), DKIM (RSA-2048/4096 & Ed25519), MTA-STS, TLS-RPT, BIMI, and DANE TLSA records, or parsing DMARC RUA `.xml`/`.xml.gz` reports.
 - Formatting mail for IPP/IPPS, JetDirect 9100, LPR 515, Email-to-Print, or Email-to-Fax (RFC 3192/3965).
-- Checking or managing Thunderbird's live FreeRedirect background queue via the `0600` loopback daemon.
+- Checking or managing Thunderbird's live FreeRedirect background queue, capabilities, audit log, relay probe, or MFP bridge via the `0600` loopback daemon.
 
 ## Invocation Paths
 
 ### 1. Preferred: MCP Server (`cli/freeredirect_mcp.py`)
-Register `python3 /path/to/FreeRedirect/cli/freeredirect_mcp.py` as a stdio MCP server to call any of the **18 tools** (`craft_email`, `edit_headers`, `scrub_email`, `lint_email`, `inspect_forensics`, `keygen_dkim`, `sign_dkim`, `dns_studio`, `format_print_fax`, `dry_run_merge`, `plan_stealth_redirect`, plus `tb_*` live daemon tools).
+Register `python3 /path/to/FreeRedirect/cli/freeredirect_mcp.py` as a stdio MCP server to call any of the **28 tools**:
+- **16 Headless pure-ESM tools:** `craft_email`, `edit_headers`, `scrub_email`, `lint_email`, `inspect_forensics`, `keygen_dkim`, `sign_dkim`, `dns_studio`, `format_print_fax`, `dry_run_merge`, `plan_stealth_redirect`, `surgical_mime`, `crypto_auth`, `pgp_smime`, `unpack_tnef`, `run_workflow`.
+- **12 Live Thunderbird daemon tools:** `tb_status`, `tb_capabilities`, `tb_queue_list`, `tb_queue_drain`, `tb_queue_cancel`, `tb_send_job` (`dry_run: true` default), `tb_export_config`, `tb_import_config` (`dry_run: true` default), `tb_audit_list`, `tb_audit_verify`, `tb_probe_relay`, `tb_mfp_bridge`.
+- **10 MCP Resources** (guides + `docs/references/*.md` + `schema.json` + `manifest.json`) and **5 MCP Prompts**.
 
 ### 2. Direct Headless CLI (Zero Dependencies)
 ```bash
-# List available tool JSON Schemas
-node cli/freeredirect_agent_bridge.mjs tools --format mcp
+# List available tool JSON Schemas (mcp | openai | anthropic | gemini)
+node cli/freeredirect_agent_bridge.mjs tools --format gemini
 
-# Call any tool with JSON on stdin or --args
-node cli/freeredirect_agent_bridge.mjs call plan_stealth_redirect --args '{
-  "rawEmail": "From: a@example.org\r\nTo: old@mid.test\r\nSubject: Hi\r\n\r\nOld body\r\n",
-  "to": "dest@target.test",
-  "date": "Fri, 01 Jan 2027 12:00:00 +0000",
-  "messageIdDomain": "example.org"
-}'
+# Run a durable workflow preset
+python3 cli/freeredirect_cli.py workflow '{"preset":"forensic-scrub-and-lint","initialRawEmail":"From: a@example.org\r\nSubject: Hi\r\n\r\nBody\r\n"}'
 
-# Engineer DMARCbis (RFC 9989) & SPF records
-node cli/freeredirect_agent_bridge.mjs call dns_studio --args '{
-  "op": "dmarc_build",
-  "params": { "p": "reject", "np": "reject", "adkim": "s", "aspf": "s", "rua": "mailto:dmarc@example.org" }
-}'
+# Call any tool directly
+node cli/freeredirect_agent_bridge.mjs call surgical_mime --args '{"op":"list","rawEmail":"From: a@example.org\r\nSubject: Hi\r\n\r\nBody\r\n"}'
 ```
 
 ## Safety Rules

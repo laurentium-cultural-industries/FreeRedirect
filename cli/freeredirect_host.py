@@ -13,7 +13,7 @@ import struct
 import sys
 import threading
 
-RUNTIME_DIR = os.path.expanduser("~/.local/share/freeredirect")
+RUNTIME_DIR = os.path.expanduser(os.environ.get("FREEREDIRECT_RUNTIME_DIR", "~/.local/share/freeredirect"))
 SOCK_PATH = os.path.join(RUNTIME_DIR, "daemon.sock")
 TOKEN_PATH = os.path.join(RUNTIME_DIR, "daemon.token")
 
